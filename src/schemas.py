@@ -10,7 +10,10 @@ class TransactionRequest(BaseModel):
     dia: Optional[float] = None 
     action_date: Optional[str] = None  
     admin_password: Optional[str] = None 
-    bill_no: Optional[str] = None # NEW FIELD
+    document_no: Optional[str] = None 
+    location: Optional[str] = ""
+    reorder_level: Optional[float] = None
+    lead_time: Optional[str] = ""
 
 class PasswordRequest(BaseModel):
     password: str

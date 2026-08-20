@@ -18,7 +18,7 @@ def get_summary():
 
 @router.get("/api/history")
 def get_history():
-    return inventory.history[:200]
+    return inventory.history[:100]
 
 @router.get("/api/inventory/{material}")
 def get_inventory(material: str):
@@ -65,8 +65,10 @@ def export_monthly_excel(year: Optional[int] = None, month: Optional[int] = None
 def export_excel(material: str):
     if material not in inventory.inventory: raise HTTPException(status_code=404, detail="Material not found")
     df = inventory.inventory[material]
+    # Remove document_no and id from excel export just like dashboard
+    export_df = df.drop(columns=['id', 'document_no'], errors='ignore')
     output = BytesIO()
-    with pd.ExcelWriter(output, engine='openpyxl') as writer: df.to_excel(writer, index=False, sheet_name=material)
+    with pd.ExcelWriter(output, engine='openpyxl') as writer: export_df.to_excel(writer, index=False, sheet_name=material)
     output.seek(0)
     headers = {'Content-Disposition': f'attachment; filename="{material}_Inventory.xlsx"'}
     return StreamingResponse(output, headers=headers, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -96,9 +98,10 @@ def consume_material(material: str, req: TransactionRequest):
 @router.post("/api/add/{material}")
 def add_material(material: str, req: TransactionRequest):
     try:
-        if material == "CU": res = inventory.add_cu(req.quantity, req.hardness, req.width, req.thickness, req.material_type, req.action_date, moq=None, allow_new=False, bill_no=req.bill_no)
-        elif material == "Aluminium": res = inventory.add_aluminium(req.quantity, req.width, req.thickness, req.material_type, req.action_date, moq=None, allow_new=False, bill_no=req.bill_no)
-        elif material == "Brass": res = inventory.add_brass(req.quantity, req.dia, req.action_date, moq=None, allow_new=False, bill_no=req.bill_no)
+        # Pass document_no securely
+        if material == "CU": res = inventory.add_cu(req.quantity, req.hardness, req.width, req.thickness, req.material_type, req.action_date, None, req.document_no)
+        elif material == "Aluminium": res = inventory.add_aluminium(req.quantity, req.width, req.thickness, req.material_type, req.action_date, None, req.document_no)
+        elif material == "Brass": res = inventory.add_brass(req.quantity, req.dia, req.action_date, None, req.document_no)
         else: raise HTTPException(status_code=400, detail="Invalid material")
             
         if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
