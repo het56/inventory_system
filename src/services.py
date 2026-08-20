@@ -55,14 +55,18 @@ class InventoryManager:
     def _reload_memory(self, material):
         table = "cu" if material == "CU" else material.lower()
         df = pd.read_sql(f"SELECT * FROM {table}", self.conn)
-
         for col in ['width', 'thickness', 'dia', 'moq', 'balance']:
-            if col in df.columns:
-                df[col] = pd.to_numeric(df[col], errors='coerce')
-
+            if col in df.columns: df[col] = pd.to_numeric(df[col], errors='coerce')
         self.inventory[material] = df
 
     def _init_db(self):
+        # NEW: Automatically upgrade existing database to support Bill Numbers!
+        try:
+            self.conn.execute("ALTER TABLE history ADD COLUMN bill_no TEXT")
+            self.conn.commit()
+        except Exception:
+            pass # Column already exists, safe to ignore
+
         try: self._reload_memory("CU")
         except Exception: self.inventory["CU"] = pd.DataFrame(columns=["hardness", "width", "thickness", "type", "moq", "balance"])
 
@@ -75,14 +79,12 @@ class InventoryManager:
         try:
             hist_df = pd.read_sql("SELECT * FROM history ORDER BY rowid DESC", self.conn)
             self.history = hist_df.to_dict('records')
-        except Exception:
-            self.history = []
+        except Exception: self.history = []
 
         try:
             dates_df = pd.read_sql("SELECT date FROM tally_dates", self.conn)
             self.uploaded_dates = set(dates_df['date'].tolist())
-        except Exception:
-            self.uploaded_dates = set()
+        except Exception: self.uploaded_dates = set()
 
         try:
             self.conn.execute("CREATE TABLE IF NOT EXISTS admin_users (username TEXT PRIMARY KEY, password_hash TEXT)")
@@ -92,20 +94,15 @@ class InventoryManager:
                 default_hash = hashlib.sha256("admin123".encode()).hexdigest()
                 cursor.execute("INSERT INTO admin_users (username, password_hash) VALUES (?, ?)", ("admin", default_hash))
                 self.conn.commit()
-        except Exception as e:
-            print(f"Warning setting up admin users: {e}")
+        except Exception as e: print(f"Warning setting up admin users: {e}")
 
     def verify_password(self, password, username="admin"):
         if not password: return False
         pass_hash = hashlib.sha256(password.strip().encode()).hexdigest()
-
         cursor = self.conn.cursor()
         cursor.execute("SELECT password_hash FROM admin_users WHERE username = ?", (username,))
         row = cursor.fetchone()
-
-        if row and row[0] == pass_hash:
-            return True
-        return False
+        return bool(row and row[0] == pass_hash)
 
     def get_summary(self):
         summary = {}
@@ -118,16 +115,11 @@ class InventoryManager:
 
     def get_monthly_report(self, target_year=None, target_month=None):
         today = datetime.now()
-
         if target_year and target_month:
-            target_year = int(target_year)
-            target_month = int(target_month)
+            target_year, target_month = int(target_year), int(target_month)
             first_day = datetime(target_year, target_month, 1)
-            if target_year == today.year and target_month == today.month:
-                last_day = today
-            else:
-                last_day_num = calendar.monthrange(target_year, target_month)[1]
-                last_day = datetime(target_year, target_month, last_day_num)
+            if target_year == today.year and target_month == today.month: last_day = today
+            else: last_day = datetime(target_year, target_month, calendar.monthrange(target_year, target_month)[1])
         else:
             first_day = today.replace(day=1)
             last_day = today
@@ -139,7 +131,6 @@ class InventoryManager:
         for mat in ["CU", "Aluminium", "Brass"]:
             df = self.inventory[mat].copy()
             result_rows = []
-
             for _, row in df.iterrows():
                 w, t, d = _fmt(row.get('width')), _fmt(row.get('thickness')), _fmt(row.get('dia'))
 
@@ -147,8 +138,7 @@ class InventoryManager:
                 elif mat == "Aluminium": mat_name = f"{row['type']} | W:{w} T:{t}"
                 elif mat == "Brass": mat_name = f"Brass | Dia:{d}"
 
-                bal = float(row['balance']) if pd.notna(row['balance']) else 0.0
-                bal = round(bal, 2)
+                bal = round(float(row['balance']) if pd.notna(row['balance']) else 0.0, 2)
                 row_data = {'Material Name': mat_name}
 
                 for d_str in date_strs:
@@ -157,7 +147,6 @@ class InventoryManager:
                         if mat == "CU": desc = f"W:{w} T:{t} Type:{row['type']}"
                         elif mat == "Aluminium": desc = f"W:{w} T:{t} Type:{row['type']}"
                         elif mat == "Brass": desc = f"Dia:{d}"
-
                         day_hist = hist_df[(hist_df['date'] == d_str) & (hist_df['material'] == mat) & (hist_df['desc'] == desc)]
                         ins = float(day_hist[day_hist['type'] == 'IN']['qty'].sum())
                         outs = float(day_hist[day_hist['type'] == 'OUT']['qty'].sum())
@@ -167,19 +156,24 @@ class InventoryManager:
 
                 row_data['Total Bal'] = bal
                 result_rows.append(row_data)
-
             output_sheets[mat] = result_rows
 
         return {"dates": date_strs, "sheets": output_sheets}
 
+    # ============================================================
+    # MASTER EXCEL UPLOAD
+    # ============================================================
     def process_master_sheet(self, file_bytes):
         try:
+            today_str = datetime.now().strftime("%Y-%m-%d")
+            time_str = datetime.now().strftime("%H:%M:%S")
+            hist_records = []
+
             # 1. CU
             try:
                 df_cu = load_sheet(file_bytes, "CU")
                 bal_col = find_column(df_cu, "bal")
-                w_col = find_column(df_cu, "width")
-                t_col = find_column(df_cu, "thickness")
+                w_col = find_column(df_cu, "width"); t_col = find_column(df_cu, "thickness")
                 r_col = find_column(df_cu, "radius") or find_column(df_cu, "type")
                 rem_col = find_column(df_cu, "hardness") or find_column(df_cu, "remarks") or find_column(df_cu, "category")
                 moq_col = find_column(df_cu, "moq")
@@ -195,14 +189,14 @@ class InventoryManager:
                     rem = clean_text(row.get(rem_col)) if rem_col else ""
                     if rem != "": current_hardness = rem
 
-                    records.append({ 
-                        "hardness": current_hardness, 
-                        "width": row.get(w_col) if w_col else None, 
-                        "thickness": row.get(t_col) if t_col else None, 
-                        "type": clean_text(row.get(r_col)) if r_col else "", 
-                        "moq": row.get(moq_col) if moq_col else "", 
-                        "balance": balance 
-                    })
+                    w = _fmt(row.get(w_col)); t = _fmt(row.get(t_col)); ty = clean_text(row.get(r_col))
+                    records.append({ "hardness": current_hardness, "width": w, "thickness": t, "type": ty, "moq": row.get(moq_col) if moq_col else "", "balance": balance })
+                    
+                    # LOG INITIAL STOCK TO HISTORY
+                    if balance > 0:
+                        desc = f"W:{w} T:{t} Type:{ty}"
+                        hist_records.append({"date": today_str, "time": time_str, "material": "CU", "desc": desc, "qty": balance, "type": "IN", "bill_no": "INITIAL_STOCK"})
+
                 self.inventory["CU"] = pd.DataFrame(records)
                 self.inventory["CU"].to_sql("cu", self.conn, if_exists="replace", index=False)
                 self._reload_memory("CU")
@@ -212,9 +206,7 @@ class InventoryManager:
             try:
                 df_al = load_sheet(file_bytes, "Aluminium")
                 bal_col = find_column(df_al, "bal")
-                w_col = find_column(df_al, "width")
-                t_col = find_column(df_al, "thickness")
-                moq_col = find_column(df_al, "moq")
+                w_col = find_column(df_al, "width"); t_col = find_column(df_al, "thickness"); moq_col = find_column(df_al, "moq")
 
                 records = []
                 current_type = "REGULAR"
@@ -227,13 +219,13 @@ class InventoryManager:
                     tv = clean_text(row.iloc[0])
                     if tv != "": current_type = tv
 
-                    records.append({ 
-                        "type": current_type, 
-                        "width": row.get(w_col) if w_col else None, 
-                        "thickness": row.get(t_col) if t_col else None, 
-                        "moq": row.get(moq_col) if moq_col else "", 
-                        "balance": balance 
-                    })
+                    w = _fmt(row.get(w_col)); t = _fmt(row.get(t_col))
+                    records.append({ "type": current_type, "width": w, "thickness": t, "moq": row.get(moq_col) if moq_col else "", "balance": balance })
+                    
+                    if balance > 0:
+                        desc = f"W:{w} T:{t} Type:{current_type}"
+                        hist_records.append({"date": today_str, "time": time_str, "material": "Aluminium", "desc": desc, "qty": balance, "type": "IN", "bill_no": "INITIAL_STOCK"})
+
                 self.inventory["Aluminium"] = pd.DataFrame(records)
                 self.inventory["Aluminium"].to_sql("aluminium", self.conn, if_exists="replace", index=False)
                 self._reload_memory("Aluminium")
@@ -242,9 +234,7 @@ class InventoryManager:
             # 3. Brass
             try:
                 df_br = load_sheet(file_bytes, "Brass")
-                bal_col = find_column(df_br, "bal")
-                d_col = find_column(df_br, "dia")
-                moq_col = find_column(df_br, "moq")
+                bal_col = find_column(df_br, "bal"); d_col = find_column(df_br, "dia"); moq_col = find_column(df_br, "moq")
 
                 records = []
                 for _, row in df_br.iterrows():
@@ -252,15 +242,22 @@ class InventoryManager:
                     if pd.isna(balance) or str(balance).strip() == "": break
                     balance = pd.to_numeric(balance, errors="coerce")
                     if pd.isna(balance): continue
-                    records.append({ 
-                        "dia": row.get(d_col) if d_col else None, 
-                        "moq": row.get(moq_col) if moq_col else "", 
-                        "balance": balance 
-                    })
+                    
+                    d = _fmt(row.get(d_col))
+                    records.append({ "dia": d, "moq": row.get(moq_col) if moq_col else "", "balance": balance })
+
+                    if balance > 0:
+                        hist_records.append({"date": today_str, "time": time_str, "material": "Brass", "desc": f"Dia:{d}", "qty": balance, "type": "IN", "bill_no": "INITIAL_STOCK"})
+
                 self.inventory["Brass"] = pd.DataFrame(records)
                 self.inventory["Brass"].to_sql("brass", self.conn, if_exists="replace", index=False)
                 self._reload_memory("Brass")
             except Exception as e: print(f"Warning mapping Brass: {e}")
+
+            # Save Genesis History
+            if hist_records:
+                self.history = hist_records + self.history
+                pd.DataFrame(hist_records).to_sql("history", self.conn, if_exists="append", index=False)
 
             return {"success": True, "message": "Master sheet uploaded successfully! SQLite Database Initialized."}
         except Exception as e: return {"success": False, "message": f"Failed to read master file: {str(e)}"}
@@ -313,6 +310,17 @@ class InventoryManager:
                 placeholders = ", ".join(["?"] * len(filtered_data))
                 values = tuple(filtered_data.values())
                 cursor.execute(f"INSERT INTO {table} ({cols}) VALUES ({placeholders})", values)
+                
+                # LOG TO HISTORY IF BRAND NEW ADMIN ITEM HAS STOCK
+                if filtered_data.get('balance', 0) > 0:
+                    desc = ""
+                    if material == "CU": desc = f"W:{_fmt(filtered_data.get('width'))} T:{_fmt(filtered_data.get('thickness'))} Type:{clean_text(filtered_data.get('type'))}"
+                    elif material == "Aluminium": desc = f"W:{_fmt(filtered_data.get('width'))} T:{_fmt(filtered_data.get('thickness'))} Type:{clean_text(filtered_data.get('type','REGULAR'))}"
+                    elif material == "Brass": desc = f"Dia:{_fmt(filtered_data.get('dia'))}"
+
+                    hist_rec = {"date": datetime.now().strftime("%Y-%m-%d"), "time": datetime.now().strftime("%H:%M:%S"), "material": material, "desc": desc, "qty": filtered_data['balance'], "type": "IN", "bill_no": "ADMIN_ADD"}
+                    self.history.insert(0, hist_rec)
+                    pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
 
             self.conn.commit()
             self._reload_memory(material)
@@ -334,31 +342,19 @@ class InventoryManager:
         m_type = clean_text(m_type)
         m_h = df["hardness"].fillna("").str.upper() == hardness
         m_ty = df["type"].fillna("").str.upper() == m_type
-
-        if w is None or w == "": m_w = df["width"].isna()
-        else: m_w = df["width"] == float(w)
-
-        if t is None or t == "": m_t = df["thickness"].isna()
-        else: m_t = df["thickness"] == float(t)
-
+        m_w = df["width"].isna() if w is None or w == "" else df["width"] == float(w)
+        m_t = df["thickness"].isna() if t is None or t == "" else df["thickness"] == float(t)
         return m_h & m_w & m_t & m_ty
 
     def _match_al(self, df, w, t, m_type):
         m_type = clean_text(m_type) or "REGULAR"
         m_ty = df["type"].fillna("").str.upper() == m_type
-
-        if w is None or w == "": m_w = df["width"].isna()
-        else: m_w = df["width"] == float(w)
-
-        if t is None or t == "": m_t = df["thickness"].isna()
-        else: m_t = df["thickness"] == float(t)
-
+        m_w = df["width"].isna() if w is None or w == "" else df["width"] == float(w)
+        m_t = df["thickness"].isna() if t is None or t == "" else df["thickness"] == float(t)
         return m_ty & m_w & m_t
 
     def _match_br(self, df, d):
-        if d is None or d == "": m_d = df["dia"].isna()
-        else: m_d = df["dia"] == float(d)
-        return m_d
+        return df["dia"].isna() if d is None or d == "" else df["dia"] == float(d)
 
     def use_cu(self, quantity, hardness="REGULAR", width=None, thickness=None, material_type=None, action_date=None):
         df = self.inventory["CU"]
@@ -380,7 +376,7 @@ class InventoryManager:
         log_date = action_date if action_date else datetime.now().strftime("%Y-%m-%d")
         if log_date > datetime.now().strftime("%Y-%m-%d"): return {"success": False, "message": f"Cannot deduct stock for a future date ({log_date})."}
 
-        if len(matching_rows) == 0: return {"success": False, "message": "Item not found in Master Database. Please add it via Master Setup first.", **details}
+        if len(matching_rows) == 0: return {"success": False, "message": "Item not found in Master Database.", **details}
         available = float(df.loc[matching_rows, "balance"].sum())
         if available < quantity: return {"success": False, "message": f"Not sufficient quantity. Only {available} available.", **details}
 
@@ -392,28 +388,29 @@ class InventoryManager:
             else: df.loc[index, "balance"] = cb - rem; rem = 0
 
         self.inventory[details["material"]].to_sql(details["material"].lower(), self.conn, if_exists="replace", index=False)
-        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "OUT"}
+        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "OUT", "bill_no": ""}
         self.history.insert(0, hist_rec)
         pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
         return {"success": True, "message": "Material deducted successfully."}
 
-    def add_cu(self, quantity, hardness="REGULAR", width=None, thickness=None, material_type=None, action_date=None, moq=None, allow_new=False):
+    # ADDED BILL_NO CAPABILITY TO ADD STOCK FUNCTIONS
+    def add_cu(self, quantity, hardness="REGULAR", width=None, thickness=None, material_type=None, action_date=None, moq=None, bill_no=None, allow_new=False):
         df = self.inventory["CU"]
         mask = self._match_cu(df, hardness, width, thickness, material_type)
         new_row = {"hardness": clean_text(hardness) or "REGULAR", "width": _fmt(width), "thickness": _fmt(thickness), "type": clean_text(material_type), "moq": moq if moq is not None else "", "balance": 0.0}
-        return self._add_stock("CU", mask, new_row, quantity, {"material": "CU", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type)}"}, action_date, allow_new)
+        return self._add_stock("CU", mask, new_row, quantity, {"material": "CU", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type)}", "bill_no": bill_no}, action_date, allow_new)
 
-    def add_aluminium(self, quantity, width=None, thickness=None, material_type="REGULAR", action_date=None, moq=None, allow_new=False):
+    def add_aluminium(self, quantity, width=None, thickness=None, material_type="REGULAR", action_date=None, moq=None, bill_no=None, allow_new=False):
         df = self.inventory["Aluminium"]
         mask = self._match_al(df, width, thickness, material_type)
         new_row = {"type": clean_text(material_type) or "REGULAR", "width": _fmt(width), "thickness": _fmt(thickness), "moq": moq if moq is not None else "", "balance": 0.0}
-        return self._add_stock("Aluminium", mask, new_row, quantity, {"material": "Aluminium", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type) or 'REGULAR'}"}, action_date, allow_new)
+        return self._add_stock("Aluminium", mask, new_row, quantity, {"material": "Aluminium", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type) or 'REGULAR'}", "bill_no": bill_no}, action_date, allow_new)
 
-    def add_brass(self, quantity, dia, action_date=None, moq=None, allow_new=False):
+    def add_brass(self, quantity, dia, action_date=None, moq=None, bill_no=None, allow_new=False):
         df = self.inventory["Brass"]
         mask = self._match_br(df, dia)
         new_row = {"dia": _fmt(dia), "moq": moq if moq is not None else "", "balance": 0.0}
-        return self._add_stock("Brass", mask, new_row, quantity, {"material": "Brass", "desc": f"Dia:{_fmt(dia)}"}, action_date, allow_new)
+        return self._add_stock("Brass", mask, new_row, quantity, {"material": "Brass", "desc": f"Dia:{_fmt(dia)}", "bill_no": bill_no}, action_date, allow_new)
 
     def _add_stock(self, df_key, mask, new_row_dict, quantity, details, action_date, allow_new=False):
         quantity = float(quantity)
@@ -424,20 +421,17 @@ class InventoryManager:
         matching_rows = df.index[mask]
 
         if len(matching_rows) == 0:
-            if not allow_new:
-                return {"success": False, "message": "Item not found in Master Database. New items must be added by an Admin via Master Setup first."}
+            if not allow_new: return {"success": False, "message": "Item not found in Master Database."}
             else:
                 new_row_dict["balance"] = quantity
                 new_df = pd.DataFrame([new_row_dict])
-                if not df.empty: 
-                    self.inventory[df_key] = pd.concat([df, new_df], ignore_index=True)
-                else: 
-                    self.inventory[df_key] = new_df
+                if not df.empty: self.inventory[df_key] = pd.concat([df, new_df], ignore_index=True)
+                else: self.inventory[df_key] = new_df
         else:
             self.inventory[df_key].loc[matching_rows[0], "balance"] += quantity
 
         self.inventory[df_key].to_sql(df_key.lower(), self.conn, if_exists="replace", index=False)
-        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "IN"}
+        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "IN", "bill_no": details.get("bill_no") or ""}
         self.history.insert(0, hist_rec)
         pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
         return {"success": True, "message": "Material added successfully."}
@@ -455,17 +449,17 @@ class InventoryManager:
             dia_col = find_column(raw_df, "dia")
             type_col = find_column(raw_df, "type")
             moq_col = find_column(raw_df, "moq")
+            # DETECT BILL NUMBER COLUMN AUTOMATICALLY
+            bill_col = find_column(raw_df, "bill") or find_column(raw_df, "invoice") or find_column(raw_df, "ref")
 
-            if not qty_col or not date_col or not mat_col:
-                return {"success": False, "message": "Could not find required columns (Date, Material, Inward Qty) in Excel sheet."}
+            if not qty_col or not date_col or not mat_col or not bill_col:
+                return {"success": False, "message": "Could not find required columns (Date, Material, Inward Qty, Bill No) in Excel."}
 
             today_str = datetime.now().strftime("%Y-%m-%d")
             processed_count, errors = 0, []
 
             successfully_processed_dates = set()
-            skipped_future_dates = set()
-            skipped_unique_dates = set()
-            skipped_duplicate_dates = set()
+            skipped_future_dates, skipped_unique_dates, skipped_duplicate_dates = set(), set(), set()
 
             locked_history_dates = {item["date"] for item in self.history if item.get("date")}
             history_signatures = {
@@ -481,8 +475,7 @@ class InventoryManager:
                     date_val = row.get(date_col)
                     action_date = today_str 
                     if pd.notna(date_val) and str(date_val).strip() != "":
-                        if isinstance(date_val, datetime): 
-                            action_date = date_val.strftime("%Y-%m-%d")
+                        if isinstance(date_val, datetime): action_date = date_val.strftime("%Y-%m-%d")
                         else: 
                             parsed_date = pd.to_datetime(str(date_val).strip(), dayfirst=True, errors='coerce')
                             if pd.isna(parsed_date):
@@ -500,7 +493,12 @@ class InventoryManager:
                     hardness_val = clean_text(row.get(hard_col)) if hard_col else ""
                     type_val = clean_text(row.get(type_col)) if type_col else ""
                     moq_val = _fmt(row.get(moq_col)) if moq_col else None
-
+                    bill_val = str(row.get(bill_col)).strip() if bill_col and pd.notna(row.get(bill_col)) else ""
+                    # check bill no.
+                    if not bill_val or bill_val.lower() == "nan":
+                        errors.append(f"Row {index+2}: Bill No is compulsory. Skipped.")
+                        continue
+                    
                     if action_date in locked_history_dates: 
                         hist_mat, desc = "", ""
                         if mat_raw == "CU": hist_mat, desc = "CU", f"W:{_fmt(width)} T:{_fmt(thick)} Type:{type_val}"
@@ -509,19 +507,16 @@ class InventoryManager:
 
                         signature = (action_date, hist_mat, desc, qty)
                         if signature in history_signatures: 
-                            skipped_duplicate_dates.add(action_date)
-                            continue 
+                            skipped_duplicate_dates.add(action_date); continue 
                         else: 
-                            skipped_unique_dates.add(action_date)
-                            continue 
+                            skipped_unique_dates.add(action_date); continue 
 
-                    if mat_raw == "CU": result = self.add_cu(qty, hardness_val, width, thick, type_val, action_date, moq_val, allow_new=True)
-                    elif mat_raw in ["ALUMINIUM", "AL"]: result = self.add_aluminium(qty, width, thick, type_val, action_date, moq_val, allow_new=True)
-                    elif mat_raw == "BRASS": result = self.add_brass(qty, dia, action_date, moq_val, allow_new=True)
+                    if mat_raw == "CU": result = self.add_cu(qty, hardness_val, width, thick, type_val, action_date, moq_val, bill_val, allow_new=True)
+                    elif mat_raw in ["ALUMINIUM", "AL"]: result = self.add_aluminium(qty, width, thick, type_val, action_date, moq_val, bill_val, allow_new=True)
+                    elif mat_raw == "BRASS": result = self.add_brass(qty, dia, action_date, moq_val, bill_val, allow_new=True)
                     else: errors.append(f"Row {index+2}: Unknown Material '{mat_raw}'"); continue
 
-                    if not result.get("success", True):
-                        errors.append(f"Row {index+2}: {result.get('message', 'Failed to process')}")
+                    if not result.get("success", True): errors.append(f"Row {index+2}: {result.get('message', 'Failed to process')}")
                     else:
                         processed_count += 1
                         successfully_processed_dates.add(action_date)
@@ -533,20 +528,12 @@ class InventoryManager:
 
             if skipped_future_dates:
                 future_list = sorted(list(skipped_future_dates))
-                display_str = f"{future_list[0]}, {future_list[1]}, {future_list[2]}, and {len(future_list) - 3} more" if len(future_list) > 3 else ", ".join(future_list)
-                errors.append(f"Skipped rows with future date(s): {display_str}")
-
-            skipped_duplicate_dates -= skipped_unique_dates
-
+                errors.append(f"Skipped rows with future date(s): {', '.join(future_list[:3])}")
             if skipped_unique_dates:
                 unique_list = sorted(list(skipped_unique_dates))
-                display_str = f"{unique_list[0]}, {unique_list[1]}, {unique_list[2]}, and {len(unique_list) - 3} more" if len(unique_list) > 3 else ", ".join(unique_list)
-                errors.append(f"Orders for date(s) {display_str} were not uploaded. Although they contained unique entries, they were skipped due to date clashes with a previous upload. Please add them manually.")
-
+                errors.append(f"Orders for date(s) {', '.join(unique_list[:3])} clashing with a previous upload. Add manually.")
             if skipped_duplicate_dates:
-                dup_list = sorted(list(skipped_duplicate_dates))
-                display_str = f"{dup_list[0]}, {dup_list[1]}, {dup_list[2]}, and {len(dup_list) - 3} more" if len(dup_list) > 3 else ", ".join(dup_list)
-                errors.append(f"Duplicate entries detected ")
+                errors.append(f"Duplicate entries detected.")
 
             return {"success": True, "processed": processed_count, "errors": errors}
         except Exception as e: return {"success": False, "message": f"Failed to read file: {str(e)}"}
