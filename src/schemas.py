@@ -10,6 +10,7 @@ class TransactionRequest(BaseModel):
     dia: Optional[float] = None 
     action_date: Optional[str] = None  
     admin_password: Optional[str] = None 
+    bill_no: Optional[str] = None # NEW FIELD
 
 class PasswordRequest(BaseModel):
     password: str

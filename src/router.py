@@ -18,7 +18,7 @@ def get_summary():
 
 @router.get("/api/history")
 def get_history():
-    return inventory.history[:100]
+    return inventory.history[:200]
 
 @router.get("/api/inventory/{material}")
 def get_inventory(material: str):
@@ -96,9 +96,9 @@ def consume_material(material: str, req: TransactionRequest):
 @router.post("/api/add/{material}")
 def add_material(material: str, req: TransactionRequest):
     try:
-        if material == "CU": res = inventory.add_cu(req.quantity, req.hardness, req.width, req.thickness, req.material_type, req.action_date)
-        elif material == "Aluminium": res = inventory.add_aluminium(req.quantity, req.width, req.thickness, req.material_type, req.action_date)
-        elif material == "Brass": res = inventory.add_brass(req.quantity, req.dia, req.action_date)
+        if material == "CU": res = inventory.add_cu(req.quantity, req.hardness, req.width, req.thickness, req.material_type, req.action_date, moq=None, allow_new=False, bill_no=req.bill_no)
+        elif material == "Aluminium": res = inventory.add_aluminium(req.quantity, req.width, req.thickness, req.material_type, req.action_date, moq=None, allow_new=False, bill_no=req.bill_no)
+        elif material == "Brass": res = inventory.add_brass(req.quantity, req.dia, req.action_date, moq=None, allow_new=False, bill_no=req.bill_no)
         else: raise HTTPException(status_code=400, detail="Invalid material")
             
         if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))

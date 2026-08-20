@@ -30,7 +30,7 @@
 
     <!-- INDIVIDUAL STOCK HISTORY MODAL -->
     <div id="stock-history-modal" class="hidden fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
             <div class="p-6 border-b flex justify-between items-center bg-gray-50/50">
                 <div>
                     <h2 class="text-xl font-black text-gray-800">Item History Ledger</h2>
@@ -42,9 +42,9 @@
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-gray-50 shadow-sm sticky top-0">
                         <tr class="text-gray-500 text-xs uppercase tracking-wider border-b">
-                            <th class="px-6 py-3">Date</th>
-                            <th class="px-6 py-3">Time</th>
-                            <th class="px-6 py-3 text-center">Flow</th>
+                            <th class="px-6 py-3">Date & Time</th>
+                            <th class="px-6 py-3">Flow</th>
+                            <th class="px-6 py-3">Bill / Ref No.</th>
                             <th class="px-6 py-3 text-right">Quantity</th>
                         </tr>
                     </thead>
@@ -81,7 +81,6 @@
     <div id="view-dashboard" class="view-section flex-1 flex p-6 gap-6 max-w-[90rem] mx-auto w-full">
         <!-- LEFT COLUMN -->
         <div class="flex-1 flex flex-col gap-6 min-w-0">
-            
             <div class="grid grid-cols-3 gap-5 shrink-0">
                 <div class="bg-gradient-to-br from-white to-orange-50 p-6 rounded-2xl shadow-sm border border-orange-100 flex flex-col relative overflow-hidden transition hover:shadow-md">
                     <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-6 -mr-6">🟤</div>
@@ -137,6 +136,13 @@
                         <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Action Date</label>
                         <input type="date" id="action-date" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50">
                     </div>
+
+                    <!-- NEW: BILL NUMBER INPUT -->
+                    <div id="field-bill-no" class="hidden">
+                        <label class="block text-xs font-bold text-blue-600 uppercase tracking-wide">Bill / Invoice No.</label>
+                        <input type="text" id="use-bill-no" placeholder="required Bill no." class="w-full border-blue-200 border-2 focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-blue-50/50 shadow-inner font-bold text-blue-900">
+                    </div>
+
                     <div>
                         <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Select Material</label>
                         <select id="use-material" onchange="toggleFields(true)" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50 font-semibold text-gray-800">
@@ -186,7 +192,6 @@
     </div>
 
     <!-- VIEW 2: HISTORY & ANALYTICS -->
-    <!-- CRITICAL FIX: The view-history ID and container is fully intact here! -->
     <div id="view-history" class="view-section hidden-view flex-1 flex flex-col p-6 gap-6 max-w-7xl mx-auto w-full fade-in">
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
             <h2 class="text-lg font-black text-gray-800 mb-4">Total Stock Distribution (kg)</h2>
@@ -197,8 +202,6 @@
             <div class="p-5 border-b bg-gray-50 flex justify-between items-center flex-wrap gap-4">
                 <h2 class="text-lg font-black text-gray-800">Complete Transaction History</h2>
                 <div class="flex items-center gap-3 flex-wrap">
-                    
-                    <!-- CATEGORY FILTER -->
                     <select id="hist-category" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-medium focus:ring-blue-500" onchange="applyHistoryFilters()">
                         <option value="">All Materials</option>
                         <option value="CU">Copper (CU)</option>
@@ -217,7 +220,6 @@
                         <option value="OUT">Outward Only (-)</option>
                     </select>
 
-                    <!-- SORTING FILTER -->
                     <select id="hist-sort" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-bold text-blue-700 focus:ring-blue-500" onchange="applyHistoryFilters()">
                         <option value="date-desc">Sort: Newest First</option>
                         <option value="date-asc">Sort: Oldest First</option>
@@ -231,7 +233,7 @@
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-white shadow-sm">
                         <tr class="text-gray-500 text-xs uppercase tracking-wider border-b">
-                            <th class="px-6 py-4">Date</th><th class="px-6 py-4">Type</th><th class="px-6 py-4">Material</th>
+                            <th class="px-6 py-4">Date & Time</th><th class="px-6 py-4">Flow</th><th class="px-6 py-4">Material</th>
                             <th class="px-6 py-4">Details / Dimensions</th><th class="px-6 py-4 text-right">Quantity</th>
                         </tr>
                     </thead>
@@ -409,17 +411,20 @@
         function setModeUI(mode) {
             transactionMode = mode;
             const btnOut = document.getElementById('mode-out'), btnIn = document.getElementById('mode-in'), submitBtn = document.getElementById('submit-btn');
+            const billNoField = document.getElementById('field-bill-no');
 
             if (mode === 'IN') {
                 btnIn.classList.add('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.remove('text-gray-500');
                 btnOut.classList.remove('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.add('text-gray-500');
                 submitBtn.classList.replace('bg-red-600', 'bg-green-600'); submitBtn.classList.replace('hover:bg-red-700', 'hover:bg-green-700');
                 submitBtn.innerText = 'Add Stock (Inward)';
+                billNoField.classList.remove('hidden'); // Show Bill No when adding
             } else {
                 btnOut.classList.add('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.remove('text-gray-500');
                 btnIn.classList.remove('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.add('text-gray-500');
                 submitBtn.classList.replace('bg-green-600', 'bg-red-600'); submitBtn.classList.replace('hover:bg-green-700', 'hover:bg-red-700');
                 submitBtn.innerText = 'Submit Deduction (Outward)';
+                billNoField.classList.add('hidden'); // Hide Bill No when deducting
             }
         }
 
@@ -484,9 +489,6 @@
             });
         }
 
-        // ==========================================
-        // ADVANCED FILTERING LOGIC
-        // ==========================================
         function buildDashboardFilters(material) {
             const filterDiv = document.getElementById('dynamic-filters');
             
@@ -666,14 +668,21 @@
                     const colorClass = isOut ? 'text-red-600' : 'text-green-600';
                     const sign = isOut ? '-' : '+';
                     const badge = isOut
-                        ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-xs font-black">OUT</span>'
-                        : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-xs font-black">IN</span>';
+                        ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-xs font-black shadow-sm">OUT</span>'
+                        : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-xs font-black shadow-sm">IN</span>';
+                    
+                    const billHtml = (h.bill_no && h.bill_no !== '-') 
+                        ? `<div class="font-mono text-gray-500 font-bold text-xs">#${h.bill_no}</div>` 
+                        : `<span class="text-gray-300">-</span>`;
 
                     tbody.innerHTML += `
                         <tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50">
-                            <td class="px-6 py-3 font-mono text-gray-600 text-sm">${h.date}</td>
-                            <td class="px-6 py-3 font-mono text-gray-400 text-xs">${h.time}</td>
+                            <td class="px-6 py-3 text-sm">
+                                <div class="font-mono text-gray-600">${h.date}</div>
+                                <div class="font-mono text-gray-400 text-xs">${h.time}</div>
+                            </td>
                             <td class="px-6 py-3 text-center">${badge}</td>
+                            <td class="px-6 py-3">${billHtml}</td>
                             <td class="px-6 py-3 font-black ${colorClass} text-right text-sm">${sign} ${h.qty} kg</td>
                         </tr>
                     `;
@@ -731,7 +740,19 @@
                 historyArray.forEach(item => {
                     const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
                     const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-[10px] font-black tracking-wide shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-[10px] font-black tracking-wide shadow-sm">IN</span>';
-                    fullHistoryBody.innerHTML += `<tr class="hover:bg-blue-50/50 transition-colors"><td class="px-6 py-4 text-sm text-gray-500 font-mono">${item.date} <span class="text-xs text-gray-400 ml-2">${item.time}</span></td><td class="px-6 py-4">${badge}</td><td class="px-6 py-4 text-sm font-black text-gray-800">${item.material}</td><td class="px-6 py-4 text-sm font-medium text-gray-600">${item.desc}</td><td class="px-6 py-4 text-sm font-black ${colorClass} text-right">${sign} ${item.qty} kg</td></tr>`;
+                    
+                    const billHtml = (item.bill_no && item.bill_no !== '-') 
+                        ? `<div class="text-[10px] text-blue-600 font-bold mt-1 whitespace-nowrap">#${item.bill_no}</div>` 
+                        : '';
+
+                    fullHistoryBody.innerHTML += `
+                    <tr class="hover:bg-blue-50/50 transition-colors">
+                        <td class="px-6 py-4 text-sm text-gray-500 font-mono">${item.date} <span class="text-xs text-gray-400 ml-2">${item.time}</span></td>
+                        <td class="px-6 py-4">${badge}${billHtml}</td>
+                        <td class="px-6 py-4 text-sm font-black text-gray-800">${item.material}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-600">${item.desc}</td>
+                        <td class="px-6 py-4 text-sm font-black ${colorClass} text-right">${sign} ${item.qty} kg</td>
+                    </tr>`;
                 });
             }
         }
@@ -755,7 +776,10 @@
                     fullHistoryData.slice(0, 5).forEach(item => {
                         const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
                         const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
-                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span></div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${item.desc}</div><div class="font-black ${colorClass}">${sign} ${item.qty} kg</div></div>`;
+                        
+                        const billHtml = (item.bill_no && item.bill_no !== '-') ? `<span class="text-[10px] text-blue-600 font-bold ml-2">#${item.bill_no}</span>` : '';
+
+                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span>${billHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${item.desc}</div><div class="font-black ${colorClass}">${sign} ${item.qty} kg</div></div>`;
                     });
                 }
                 
@@ -838,6 +862,15 @@
 
         async function submitTransaction(e) {
             e.preventDefault();
+
+            if (transactionMode === 'IN') {
+                const billVal = document.getElementById('use-bill-no').value.trim();
+                if (!billVal) {
+                    alert("Bill / Invoice No. is compulsory when adding new stock.");
+                    return;
+                }
+            }
+            
             const mat = document.getElementById('use-material').value;
             const btn = document.getElementById('submit-btn');
 
@@ -845,6 +878,7 @@
             showLoader("Saving Transaction...", "Updating database securely");
             
             const endpoint = transactionMode === 'IN' ? `/api/add/${mat}` : `/api/use/${mat}`;
+            
             const payload = {
                 quantity: parseFloat(document.getElementById('use-qty').value),
                 hardness: document.getElementById('use-hardness').value || "REGULAR",
@@ -853,6 +887,7 @@
                 material_type: document.getElementById('use-type').value || null,
                 dia: parseFloat(document.getElementById('use-dia').value) || null, 
                 action_date: document.getElementById('action-date').value,
+                bill_no: document.getElementById('use-bill-no')?.value || "", // NEW: GRAB BILL NO
                 admin_password: null 
             };
 
@@ -861,6 +896,7 @@
                 const result = await res.json();
                 if (res.ok) { 
                     document.getElementById('use-qty').value = ''; 
+                    document.getElementById('use-bill-no').value = ''; 
                     await fetchDashboardData(); 
                 } 
                 else { 
@@ -883,7 +919,7 @@
             const formData = new FormData(); formData.append('file', fileInput.files[0]);
             btn.innerText = 'Uploading & Processing...'; btn.disabled = true; resultsDiv.classList.add('hidden');
 
-            showLoader("Processing Tally Sheet...", "Cross-referencing dates and quantities");
+            showLoader("Processing Tally Sheet...", "Cross-referencing dates, quantities, and bill numbers.");
             try {
                 const res = await fetch(`/api/upload/tally`, { method: 'POST', body: formData });
                 const result = await res.json();
@@ -922,7 +958,7 @@
             formData.append('file', fileInput.files[0]);
             
             btn.innerText = 'Uploading Master...'; btn.disabled = true; resultsDiv.classList.add('hidden');
-            showLoader("Initializing Database...", "Parsing master document and creating SQLite tables");
+            showLoader("Initializing Database...", "Parsing master document and creating genesis logs.");
 
             try {
                 const res = await fetch(`/api/upload/master?admin_password=${encodeURIComponent(verifiedAdminPassword)}`, { method: 'POST', body: formData });
