@@ -117,8 +117,8 @@
                 
                 <div class="overflow-x-auto scroller">
                     <table id="inventory-table" class="w-full text-left border-collapse relative min-w-max">
-                        <thead class="bg-white shadow-sm z-10"><tr id="table-head" class="text-gray-500 text-xs uppercase tracking-wider bg-gray-50/80"></tr></thead>
-                        <tbody id="table-body" class="divide-y divide-gray-100"></tbody>
+                        <thead class="bg-gray-50/80 shadow-sm z-10 border-b border-gray-200"><tr id="table-head" class="text-gray-500 text-xs uppercase tracking-wider"></tr></thead>
+                        <tbody id="table-body" class="divide-y divide-gray-100 bg-white"></tbody>
                     </table>
                 </div>
             </div>
@@ -150,27 +150,25 @@
                             <option value="Brass">Brass</option>
                         </select>
                     </div>
+                    
+                    <!-- NEW UNIVERSAL INPUTS FOR ALL 3 MATERIALS -->
                     <div id="field-hardness">
                         <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Hardness</label>
                         <input type="text" id="use-hardness" placeholder="REGULAR" value="REGULAR" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm shadow-inner">
                     </div>
                     <div id="fields-dimensions" class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Width</label>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide" id="label-width">Width / Dia</label>
                             <input type="number" step="0.01" id="use-width" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Thickness</label>
-                            <input type="number" step="0.01" id="use-thickness" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                            <input type="number" step="0.01" id="use-thickness" placeholder="Req. (0 if NA)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
                         </div>
                     </div>
-                    <div id="field-type">
-                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Type (CR/FR)</label>
-                        <input type="text" id="use-type" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm shadow-inner">
-                    </div>
-                    <div id="field-dia" class="hidden">
-                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Diameter</label>
-                        <input type="number" step="0.01" id="use-dia" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                    <div id="field-radius">
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Radius (CR/FR)</label>
+                        <input type="text" id="use-radius" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm shadow-inner">
                     </div>
                     <div class="pt-2">
                         <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Quantity (kg)</label>
@@ -355,11 +353,11 @@
         let currentEditMat = 'CU';
         let masterDataCache = [];
         
-        // MASTER COLUMNS
+        // UNIFIED MASTER COLUMNS! 
         const MASTER_COLS = {
-            'CU': ['document_no', 'hardness', 'width', 'thickness', 'type', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
-            'Aluminium': ['document_no', 'type', 'width', 'thickness', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
-            'Brass': ['document_no', 'dia', 'location', 'reorder_level', 'lead_time', 'moq', 'balance']
+            'CU': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
+            'Aluminium': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
+            'Brass': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance']
         };
 
         const today = new Date().toISOString().split('T')[0];
@@ -471,12 +469,11 @@
 
         function toggleFields(triggerLoad = false) {
             const mat = document.getElementById('use-material').value;
-            const dims = document.getElementById('fields-dimensions'), type = document.getElementById('field-type'), hardnessField = document.getElementById('field-hardness'), dia = document.getElementById('field-dia');
-            
-            if (mat === 'Brass') { dims.classList.add('hidden'); type.classList.add('hidden'); hardnessField.classList.add('hidden'); dia.classList.remove('hidden'); } 
-            else if (mat === 'Aluminium') { dims.classList.remove('hidden'); type.classList.remove('hidden'); hardnessField.classList.add('hidden'); dia.classList.add('hidden'); } 
-            else { dims.classList.remove('hidden'); type.classList.remove('hidden'); hardnessField.classList.remove('hidden'); dia.classList.add('hidden'); }
-            
+            if (mat === 'Brass') { 
+                document.getElementById('label-width').innerText = 'Width / Dia';
+            } else { 
+                document.getElementById('label-width').innerText = 'Width';
+            }
             if (triggerLoad) loadTable(mat);
         }
 
@@ -489,13 +486,26 @@
             });
         }
 
+        function clearAllFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-stock-status').value = 'ALL';
+            if (currentTableData && currentTableData.length > 0) {
+                const filteredKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no');
+                filteredKeys.forEach(k => {
+                    const el = document.getElementById(`filter-col-${k}`);
+                    if (el) el.value = '';
+                });
+            }
+            applyDashboardFilters();
+        }
+
         function buildDashboardFilters(material) {
             const filterDiv = document.getElementById('dynamic-filters');
             
             let html = `
                 <div class="flex items-center gap-2 border-r border-gray-200 pr-4">
                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                    <input type="text" id="filter-search" placeholder="Quick search..." class="border-none bg-transparent focus:ring-0 text-sm w-36 outline-none text-gray-700 placeholder-gray-400 font-medium" onkeyup="applyDashboardFilters()">
+                    <input type="text" id="filter-search" placeholder="Quick search..." class="border-none bg-transparent focus:ring-0 text-sm w-48 outline-none text-gray-700 placeholder-gray-400 font-medium" onkeyup="applyDashboardFilters()">
                 </div>
             `;
 
@@ -506,27 +516,8 @@
                     <option value="LOW">🟠 Low Stock (Below Threshold)</option>
                     <option value="OUT">🔴 Out of Stock (0)</option>
                 </select>
+                <button onclick="clearAllFilters()" class="text-xs font-bold text-gray-500 hover:text-red-600 underline ml-auto transition px-2">Clear Filters</button>
             `;
-
-            if (material === 'CU') {
-                html += `<select id="filter-hardness" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm shadow-sm focus:ring-blue-500 font-medium text-gray-700 bg-white cursor-pointer" onchange="applyDashboardFilters()">
-                            <option value="">All Hardness</option>
-                            <option value="REGULAR">REGULAR</option>
-                            <option value="HALF HARD">HALF HARD</option>
-                            <option value="FULL HARD">FULL HARD</option>
-                         </select>`;
-                html += `<select id="filter-type" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm shadow-sm focus:ring-blue-500 font-medium text-gray-700 bg-white cursor-pointer" onchange="applyDashboardFilters()">
-                            <option value="">All Types</option>
-                            <option value="CR">CR</option>
-                            <option value="FR">FR</option>
-                         </select>`;
-            } else if (material === 'Aluminium') {
-                html += `<select id="filter-type" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm shadow-sm focus:ring-blue-500 font-medium text-gray-700 bg-white cursor-pointer" onchange="applyDashboardFilters()">
-                            <option value="">All Types</option>
-                            <option value="REGULAR">REGULAR</option>
-                            <option value="FR">FR</option>
-                         </select>`;
-            }
 
             filterDiv.innerHTML = html;
         }
@@ -536,8 +527,15 @@
 
             const search = document.getElementById('filter-search')?.value.toLowerCase() || '';
             const stockStatus = document.getElementById('filter-stock-status')?.value || 'ALL';
-            const hardness = document.getElementById('filter-hardness')?.value.toUpperCase() || '';
-            const type = document.getElementById('filter-type')?.value.toUpperCase() || '';
+
+            const filteredKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no');
+            let colFilters = {};
+            filteredKeys.forEach(k => {
+                const el = document.getElementById(`filter-col-${k}`);
+                if (el && el.value) {
+                    colFilters[k] = el.value;
+                }
+            });
 
             const filteredData = currentTableData.filter(row => {
                 const bal = parseFloat(row.balance) || 0;
@@ -551,8 +549,12 @@
                 if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
                 if (stockStatus === 'OUT' && bal > 0) return false;
 
-                if (hardness && row.hardness && String(row.hardness).toUpperCase() !== hardness) return false;
-                if (type && row.type && String(row.type).toUpperCase() !== type) return false;
+                // Dynamically check against ALL column headers (Excel Style)
+                for (let k in colFilters) {
+                    let expected = colFilters[k];
+                    let actual = (row[k] === null || row[k] === '') ? '-' : String(row[k]).trim().toUpperCase();
+                    if (actual !== expected) return false;
+                }
 
                 if (search) {
                     const rowString = Object.values(row).join(' ').toLowerCase();
@@ -562,11 +564,51 @@
                 return true;
             });
 
-            renderDashboardTable(filteredData);
+            renderDashboardTableBody(filteredData, filteredKeys);
         }
 
+        // Renders table headers ONLY on load, preserving the <select> focus
         function renderDashboardTable(data) {
             const thead = document.getElementById('table-head');
+            
+            if (data && data.length > 0 && thead.innerHTML === '') {
+                const filteredKeys = Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no'); 
+                let headHtml = '';
+                
+                filteredKeys.forEach(k => { 
+                    const cleanTitle = k.replace('_', ' ').toUpperCase();
+                    
+                    // Extract exact unique values for this specific column dropdown
+                    const uniqueVals = [...new Set(currentTableData.map(r => r[k]))].map(v => (v === null || v === '') ? '-' : String(v).trim().toUpperCase());
+                    const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
+                    
+                    let optionsHtml = '<option value="">All</option>';
+                    distinctVals.forEach(v => {
+                        optionsHtml += `<option value="${v}">${v}</option>`;
+                    });
+
+                    headHtml += `
+                    <th class="px-5 py-3 align-top min-w-[130px]">
+                        <div class="flex flex-col gap-1.5">
+                            <span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">${cleanTitle}</span>
+                            <select id="filter-col-${k}" onchange="applyDashboardFilters()" class="w-full text-[10px] font-bold text-blue-700 bg-white border border-blue-200 rounded px-1.5 py-1 shadow-sm cursor-pointer outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                    </th>`; 
+                });
+                
+                headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">Status</span></div></th>`;
+                headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">History</span></div></th>`; 
+                thead.innerHTML = headHtml;
+            }
+
+            const filteredKeys = data && data.length > 0 ? Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no') : [];
+            renderDashboardTableBody(data, filteredKeys);
+        }
+
+        // Renders only the dynamic body rows
+        function renderDashboardTableBody(data, filteredKeys) {
             const tbody = document.getElementById('table-body');
             tbody.innerHTML = '';
 
@@ -574,21 +616,7 @@
                 tbody.innerHTML = '<tr><td colspan="15" class="p-8 text-center text-gray-400 font-medium">No items match your filters.</td></tr>'; 
                 return; 
             }
-            
-            // HIDE DOCUMENT_NO FROM DASHBOARD VIEW
-            if (thead.innerHTML === '') {
-                const filteredKeys = Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no'); 
-                let headHtml = '';
-                filteredKeys.forEach(k => { 
-                    const cleanTitle = k.replace('_', ' ').toUpperCase();
-                    headHtml += `<th class="px-5 py-4">${cleanTitle}</th>`; 
-                });
-                headHtml += `<th class="px-5 py-4 text-center">Status</th>`;
-                headHtml += `<th class="px-5 py-4 text-center">History</th>`; 
-                thead.innerHTML = headHtml;
-            }
 
-            const filteredKeys = Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no'); 
             data.forEach(row => {
                 let tr = '<tr class="hover:bg-blue-50/50 transition-colors">';
                 
@@ -635,6 +663,9 @@
             });
         }
 
+        // ==========================================
+        // INDIVIDUAL ITEM HISTORY MODAL LOGIC
+        // ==========================================
         function viewItemHistory(rowStr) {
             const row = JSON.parse(decodeURIComponent(rowStr));
             const mat = currentViewTable;
@@ -647,19 +678,8 @@
             
             const formatText = (val) => (val === null || val === undefined || val === '-') ? "" : String(val).trim().toUpperCase();
 
-            let desc = "";
-            let titleDesc = "";
-
-            if (mat === 'CU') {
-                desc = `W:${formatNum(row.width)} T:${formatNum(row.thickness)} Type:${formatText(row.type)}`;
-                titleDesc = `Copper (CU) | ${row.hardness || 'REGULAR'} | W:${row.width || '-'} T:${row.thickness || '-'} Type:${row.type || '-'}`;
-            } else if (mat === 'Aluminium') {
-                desc = `W:${formatNum(row.width)} T:${formatNum(row.thickness)} Type:${formatText(row.type)}`;
-                titleDesc = `Aluminium | W:${row.width || '-'} T:${row.thickness || '-'} Type:${row.type || '-'}`;
-            } else if (mat === 'Brass') {
-                desc = `Dia:${formatNum(row.dia)}`;
-                titleDesc = `Brass | Dia:${row.dia || '-'}`;
-            }
+            let desc = `Hard:${formatText(row.hardness) || 'REGULAR'} | W:${formatNum(row.width)} T:${formatNum(row.thickness)} Rad:${formatText(row.radius)}`;
+            let titleDesc = `${mat} | Hard:${row.hardness || 'REGULAR'} | W:${row.width || '-'} T:${row.thickness || '-'} Rad:${row.radius || '-'}`;
 
             document.getElementById('modal-stock-title').innerText = titleDesc;
 
@@ -686,7 +706,7 @@
                         <tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50">
                             <td class="px-6 py-3 text-sm">
                                 <div class="font-mono text-gray-600">${h.date}</div>
-                                <div class="font-mono text-gray-400 text-xs">${h.time}</div>
+                                <div class="font-mono text-gray-400 text-xs">${h.time || ''}</div>
                             </td>
                             <td class="px-6 py-3 text-center">${badge}</td>
                             <td class="px-6 py-3">${docHtml}</td>
@@ -719,8 +739,14 @@
             });
 
             filteredHistory.sort((a, b) => {
-                if (sortBy === 'date-desc') return new Date(b.date + 'T' + b.time) - new Date(a.date + 'T' + a.time);
-                if (sortBy === 'date-asc') return new Date(a.date + 'T' + a.time) - new Date(b.date + 'T' + b.time);
+                const getMs = (dateStr, timeStr) => {
+                    if (!timeStr || timeStr === '-') return new Date(dateStr).getTime() || 0;
+                    const d = new Date(dateStr + 'T' + timeStr);
+                    return isNaN(d.getTime()) ? new Date(dateStr).getTime() : d.getTime();
+                };
+
+                if (sortBy === 'date-desc') return getMs(b.date, b.time) - getMs(a.date, a.time);
+                if (sortBy === 'date-asc') return getMs(a.date, a.time) - getMs(b.date, b.time);
                 if (sortBy === 'qty-desc') return parseFloat(b.qty) - parseFloat(a.qty);
                 if (sortBy === 'qty-asc') return parseFloat(a.qty) - parseFloat(b.qty);
                 return 0;
@@ -746,7 +772,7 @@
 
                     fullHistoryBody.innerHTML += `
                     <tr class="hover:bg-blue-50/50 transition-colors">
-                        <td class="px-6 py-4 text-sm text-gray-500 font-mono">${item.date} <span class="text-xs text-gray-400 ml-2">${item.time}</span></td>
+                        <td class="px-6 py-4 text-sm text-gray-500 font-mono">${item.date} <span class="text-xs text-gray-400 ml-2">${item.time || ''}</span></td>
                         <td class="px-6 py-4">${badge}</td>
                         <td class="px-6 py-4">${docHtml}</td>
                         <td class="px-6 py-4 text-sm font-black text-gray-800">${item.material}</td>
@@ -805,7 +831,7 @@
                 
                 document.getElementById('table-head').innerHTML = ''; 
                 buildDashboardFilters(material); 
-                applyDashboardFilters(); 
+                renderDashboardTable(currentTableData);
                 
             } catch (err) { console.error("Table failed to load:", err); }
         }
@@ -877,15 +903,20 @@
             const originalText = btn.innerText; btn.innerText = 'Processing...';
             showLoader("Saving Transaction...", "Updating database securely");
             
+            const rawW = document.getElementById('use-width').value;
+            const rawT = document.getElementById('use-thickness').value;
+            
+            const wVal = (rawW.toUpperCase() === 'NA' || rawW.toUpperCase() === 'N/A' || rawW === '-') ? 0 : parseFloat(rawW);
+            const tVal = (rawT.toUpperCase() === 'NA' || rawT.toUpperCase() === 'N/A' || rawT === '-') ? 0 : parseFloat(rawT);
+
             const endpoint = transactionMode === 'IN' ? `/api/add/${mat}` : `/api/use/${mat}`;
             
             const payload = {
                 quantity: parseFloat(document.getElementById('use-qty').value),
                 hardness: document.getElementById('use-hardness').value || "REGULAR",
-                width: parseFloat(document.getElementById('use-width').value) || null, 
-                thickness: parseFloat(document.getElementById('use-thickness').value) || null,
-                material_type: document.getElementById('use-type').value || null,
-                dia: parseFloat(document.getElementById('use-dia').value) || null, 
+                width: isNaN(wVal) ? null : wVal, 
+                thickness: isNaN(tVal) ? null : tVal,
+                radius: document.getElementById('use-radius').value || null,
                 action_date: document.getElementById('action-date').value,
                 document_no: document.getElementById('use-document-no')?.value || "", 
                 admin_password: null 
@@ -928,7 +959,7 @@
                 if (res.ok) {
                     let html = `<div class="p-5 bg-green-50 border border-green-200 rounded-xl text-green-800 font-bold shadow-sm">Successfully processed ${result.processed} items!</div>`;
                     if (result.errors && result.errors.length > 0) {
-                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 shadow-sm"><p class="font-black mb-2">Warnings/Errors:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
+                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 shadow-sm max-h-60 overflow-y-auto scroller"><p class="font-black mb-2">Warnings/Errors:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
                         result.errors.forEach(err => html += `<li>${err}</li>`);
                         html += `</ul></div>`;
                     }
@@ -1031,7 +1062,7 @@
                         const minAttr = (c === 'balance') ? 'min="0"' : '';
                         html += `<td class="px-2 py-2"><input ${inputType} ${minAttr} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-bold text-blue-900" id="input-${row.id}-${c}" value="${val}"></td>`;
                     } else if (isNew) {
-                        let inputType = ['width', 'thickness', 'dia'].includes(c) ? 'type="number" step="0.01"' : 'type="text"';
+                        let inputType = ['width', 'thickness'].includes(c) ? 'type="number" step="0.01"' : 'type="text"';
                         html += `<td class="px-2 py-2"><input ${inputType} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-medium" id="input-${row.id}-${c}" value="${val}"></td>`;
                     } else {
                         html += `<td class="px-2 py-2 bg-gray-50/50">
@@ -1131,7 +1162,7 @@
                 hideLoader();
             }
         }
-
+f
         setModeUI('OUT'); 
         toggleFields(false);
         fetchDashboardData();

@@ -38,13 +38,19 @@ def _fmt(val):
     try: return float(val) if pd.notna(val) and val != "" else None
     except (ValueError, TypeError): return None
 
-# FIX: Automatically formats document numbers to string and removes Excel's .0 float glitch
 def _fmt_str(val):
     if pd.isna(val): return ""
     v = str(val).strip()
     if v.endswith(".0"): v = v[:-2]
     if v.lower() == "nan": return ""
     return v
+
+def _fmt_numeric(val):
+    if pd.isna(val) or str(val).strip() == "": return None
+    v_str = str(val).strip().upper()
+    if v_str in ["NA", "N/A", "-", "NONE", "NULL"]: return 0.0
+    try: return float(val)
+    except (ValueError, TypeError): return None
 
 # ============================================================
 # INVENTORY MANAGER (SERVICE LAYER)
@@ -65,30 +71,38 @@ class InventoryManager:
     def _reload_memory(self, material):
         table = "cu" if material == "CU" else material.lower()
         df = pd.read_sql(f"SELECT * FROM {table}", self.conn)
-        for col in ['width', 'thickness', 'dia', 'moq', 'reorder_level', 'balance']:
+        for col in ['width', 'thickness', 'moq', 'reorder_level', 'balance']:
             if col in df.columns: df[col] = pd.to_numeric(df[col], errors='coerce')
         self.inventory[material] = df
 
     def _init_db(self):
-        try:
-            self.conn.execute("ALTER TABLE history ADD COLUMN document_no TEXT")
+        try: self.conn.execute("ALTER TABLE history ADD COLUMN document_no TEXT")
         except Exception: pass 
+        
+        try: self.conn.execute("ALTER TABLE cu RENAME COLUMN type TO radius")
+        except Exception: pass
+        try: self.conn.execute("ALTER TABLE aluminium RENAME COLUMN type TO radius")
+        except Exception: pass
+        try: self.conn.execute("ALTER TABLE brass RENAME COLUMN dia TO width")
+        except Exception: pass
 
         for table in ["cu", "aluminium", "brass"]:
-            for col, dtype in [("location", "TEXT"), ("reorder_level", "REAL"), ("lead_time", "TEXT"), ("document_no", "TEXT")]:
+            for col, dtype in [("hardness", "TEXT"), ("width", "REAL"), ("thickness", "REAL"), ("radius", "TEXT"), ("location", "TEXT"), ("reorder_level", "REAL"), ("lead_time", "TEXT"), ("document_no", "TEXT")]:
                 try:
                     self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {dtype}")
                 except Exception: pass
         self.conn.commit()
 
+        universal_columns = ["document_no", "hardness", "width", "thickness", "radius", "location", "reorder_level", "lead_time", "moq", "balance"]
+        
         try: self._reload_memory("CU")
-        except Exception: self.inventory["CU"] = pd.DataFrame(columns=["document_no", "hardness", "width", "thickness", "type", "location", "reorder_level", "lead_time", "moq", "balance"])
+        except Exception: self.inventory["CU"] = pd.DataFrame(columns=universal_columns)
 
         try: self._reload_memory("Aluminium")
-        except Exception: self.inventory["Aluminium"] = pd.DataFrame(columns=["document_no", "type", "width", "thickness", "location", "reorder_level", "lead_time", "moq", "balance"])
+        except Exception: self.inventory["Aluminium"] = pd.DataFrame(columns=universal_columns)
 
         try: self._reload_memory("Brass")
-        except Exception: self.inventory["Brass"] = pd.DataFrame(columns=["document_no", "dia", "location", "reorder_level", "lead_time", "moq", "balance"])
+        except Exception: self.inventory["Brass"] = pd.DataFrame(columns=universal_columns)
 
         try:
             hist_df = pd.read_sql("SELECT * FROM history ORDER BY rowid DESC", self.conn)
@@ -146,21 +160,15 @@ class InventoryManager:
             df = self.inventory[mat].copy()
             result_rows = []
             for _, row in df.iterrows():
-                w, t, d = _fmt(row.get('width')), _fmt(row.get('thickness')), _fmt(row.get('dia'))
-
-                if mat == "CU": mat_name = f"{row['hardness']} | W:{w} T:{t} Type:{row['type']}"
-                elif mat == "Aluminium": mat_name = f"{row['type']} | W:{w} T:{t}"
-                elif mat == "Brass": mat_name = f"Brass | Dia:{d}"
-
+                h, w, t, r = row.get('hardness'), _fmt(row.get('width')), _fmt(row.get('thickness')), row.get('radius')
+                mat_name = f"{h} | W:{w} T:{t} Rad:{r}"
                 bal = round(float(row['balance']) if pd.notna(row['balance']) else 0.0, 2)
                 row_data = {'Material Name': mat_name}
 
                 for d_str in date_strs:
                     ins, outs = 0.0, 0.0
                     if not hist_df.empty:
-                        if mat == "CU": desc = f"W:{w} T:{t} Type:{row['type']}"
-                        elif mat == "Aluminium": desc = f"W:{w} T:{t} Type:{row['type']}"
-                        elif mat == "Brass": desc = f"Dia:{d}"
+                        desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
                         day_hist = hist_df[(hist_df['date'] == d_str) & (hist_df['material'] == mat) & (hist_df['desc'] == desc)]
                         ins = float(day_hist[day_hist['type'] == 'IN']['qty'].sum())
                         outs = float(day_hist[day_hist['type'] == 'OUT']['qty'].sum())
@@ -174,143 +182,76 @@ class InventoryManager:
 
         return {"dates": date_strs, "sheets": output_sheets}
 
-    def process_master_sheet(self, file_bytes):
+    def _parse_unified_sheet(self, file_bytes, sheet_name, material_name):
         try:
+            df = load_sheet(file_bytes, sheet_name)
+            bal_col = find_column(df, "bal")
+            w_col = find_column(df, "width") or find_column(df, "dia")
+            t_col = find_column(df, "thick")
+            rad_col = find_column(df, "radius") or find_column(df, "type")
+            hard_col = find_column(df, "hardness") or find_column(df, "remarks") or find_column(df, "category")
+            moq_col = find_column(df, "moq"); loc_col = find_column(df, "loc") or find_column(df, "position")
+            reorder_col = find_column(df, "reorder"); lead_col = find_column(df, "lead")
+            
+            doc_col = find_column(df, "document") or find_column(df, "order") or find_column(df, "bill") or find_column(df, "invoice")
+            if not doc_col: return {"success": False, "message": f"Document/Bill No column is missing in the {sheet_name} Master sheet."}
+
+            records = []
+            hist_records = []
             today_str = datetime.now().strftime("%Y-%m-%d")
             time_str = datetime.now().strftime("%H:%M:%S")
-            hist_records = []
 
-            # 1. CU
-            try:
-                df_cu = load_sheet(file_bytes, "CU")
-                bal_col = find_column(df_cu, "bal")
-                w_col = find_column(df_cu, "width"); t_col = find_column(df_cu, "thickness")
-                r_col = find_column(df_cu, "radius") or find_column(df_cu, "type")
-                rem_col = find_column(df_cu, "hardness") or find_column(df_cu, "remarks") or find_column(df_cu, "category")
-                moq_col = find_column(df_cu, "moq"); loc_col = find_column(df_cu, "loc")
-                reorder_col = find_column(df_cu, "reorder"); lead_col = find_column(df_cu, "lead")
+            for index, row in df.iterrows():
+                balance = row.get(bal_col) if bal_col else None
+                if pd.isna(balance) or str(balance).strip() == "": break
+                balance = pd.to_numeric(balance, errors="coerce")
+                if pd.isna(balance): continue
+
+                doc_val = _fmt_str(row.get(doc_col))
+                if not doc_val: return {"success": False, "message": f"Document No is compulsory for all items! Missing in {sheet_name} sheet (Row {index+2})."}
+
+                h = clean_text(row.get(hard_col)) if hard_col else "REGULAR"
+                w = _fmt_numeric(row.get(w_col))
+                t = _fmt_numeric(row.get(t_col))
+                r = clean_text(row.get(rad_col)) if rad_col else ""
+
+                records.append({ 
+                    "document_no": doc_val, "hardness": h, "width": w, "thickness": t, "radius": r, 
+                    "location": str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else "",
+                    "reorder_level": _fmt(row.get(reorder_col)) if reorder_col else "",
+                    "lead_time": str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else "",
+                    "moq": _fmt(row.get(moq_col)) if moq_col else "", "balance": balance 
+                })
                 
-                doc_col = find_column(df_cu, "document") or find_column(df_cu, "order") or find_column(df_cu, "bill") or find_column(df_cu, "invoice")
-                if not doc_col: return {"success": False, "message": "Document/Bill No column is missing in the CU Master sheet."}
+                if balance > 0:
+                    desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
+                    hist_records.append({"date": today_str, "time": time_str, "material": material_name, "desc": desc, "qty": balance, "type": "IN", "document_no": doc_val})
 
-                records = []
-                current_hardness = "REGULAR"
-                for index, row in df_cu.iterrows():
-                    balance = row.get(bal_col) if bal_col else None
-                    if pd.isna(balance) or str(balance).strip() == "": break
-                    balance = pd.to_numeric(balance, errors="coerce")
-                    if pd.isna(balance): continue
+            self.inventory[material_name] = pd.DataFrame(records)
+            self.inventory[material_name].to_sql(material_name.lower(), self.conn, if_exists="replace", index=False)
+            self._reload_memory(material_name)
+            return {"success": True, "hist": hist_records}
+        except Exception as e:
+            return {"success": False, "message": f"Failed to map {sheet_name}: {str(e)}"}
 
-                    rem = clean_text(row.get(rem_col)) if rem_col else ""
-                    if rem != "": current_hardness = rem
-                    
-                    doc_val = _fmt_str(row.get(doc_col))
-                    if not doc_val: 
-                        return {"success": False, "message": f"Document No is compulsory for all items! Missing in CU sheet (Row {index+2})."}
+    def process_master_sheet(self, file_bytes):
+        try:
+            all_hists = []
+            res_cu = self._parse_unified_sheet(file_bytes, "CU", "CU")
+            if not res_cu.get("success"): return res_cu
+            all_hists.extend(res_cu.get("hist", []))
 
-                    w = _fmt(row.get(w_col)); t = _fmt(row.get(t_col)); ty = clean_text(row.get(r_col))
-                    records.append({ 
-                        "document_no": doc_val, "hardness": current_hardness, "width": w, "thickness": t, "type": ty, 
-                        "location": str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else "",
-                        "reorder_level": _fmt(row.get(reorder_col)) if reorder_col else "",
-                        "lead_time": str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else "",
-                        "moq": _fmt(row.get(moq_col)) if moq_col else "", "balance": balance 
-                    })
-                    
-                    if balance > 0:
-                        desc = f"W:{w} T:{t} Type:{ty}"
-                        hist_records.append({"date": today_str, "time": time_str, "material": "CU", "desc": desc, "qty": balance, "type": "IN", "document_no": doc_val})
+            res_al = self._parse_unified_sheet(file_bytes, "Aluminium", "Aluminium")
+            if not res_al.get("success"): return res_al
+            all_hists.extend(res_al.get("hist", []))
 
-                self.inventory["CU"] = pd.DataFrame(records)
-                self.inventory["CU"].to_sql("cu", self.conn, if_exists="replace", index=False)
-                self._reload_memory("CU")
-            except Exception as e: print(f"Warning mapping CU: {e}")
+            res_br = self._parse_unified_sheet(file_bytes, "Brass", "Brass")
+            if not res_br.get("success"): return res_br
+            all_hists.extend(res_br.get("hist", []))
 
-            # 2. Aluminium
-            try:
-                df_al = load_sheet(file_bytes, "Aluminium")
-                bal_col = find_column(df_al, "bal")
-                w_col = find_column(df_al, "width"); t_col = find_column(df_al, "thickness"); 
-                moq_col = find_column(df_al, "moq"); loc_col = find_column(df_al, "loc")
-                reorder_col = find_column(df_al, "reorder"); lead_col = find_column(df_al, "lead")
-                
-                doc_col = find_column(df_al, "document") or find_column(df_al, "order") or find_column(df_al, "bill") or find_column(df_al, "invoice")
-                if not doc_col: return {"success": False, "message": "Document/Bill No column is missing in the Aluminium Master sheet."}
-
-                records = []
-                current_type = "REGULAR"
-                for index, row in df_al.iterrows():
-                    balance = row.get(bal_col) if bal_col else None
-                    if pd.isna(balance) or str(balance).strip() == "": break
-                    balance = pd.to_numeric(balance, errors="coerce")
-                    if pd.isna(balance): continue
-
-                    tv = clean_text(row.iloc[0])
-                    if tv != "": current_type = tv
-                    
-                    doc_val = _fmt_str(row.get(doc_col))
-                    if not doc_val: 
-                        return {"success": False, "message": f"Document No is compulsory for all items! Missing in Aluminium sheet (Row {index+2})."}
-
-                    w = _fmt(row.get(w_col)); t = _fmt(row.get(t_col))
-                    records.append({ 
-                        "document_no": doc_val, "type": current_type, "width": w, "thickness": t, 
-                        "location": str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else "",
-                        "reorder_level": _fmt(row.get(reorder_col)) if reorder_col else "",
-                        "lead_time": str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else "",
-                        "moq": _fmt(row.get(moq_col)) if moq_col else "", "balance": balance 
-                    })
-                    
-                    if balance > 0:
-                        desc = f"W:{w} T:{t} Type:{current_type}"
-                        hist_records.append({"date": today_str, "time": time_str, "material": "Aluminium", "desc": desc, "qty": balance, "type": "IN", "document_no": doc_val})
-
-                self.inventory["Aluminium"] = pd.DataFrame(records)
-                self.inventory["Aluminium"].to_sql("aluminium", self.conn, if_exists="replace", index=False)
-                self._reload_memory("Aluminium")
-            except Exception as e: print(f"Warning mapping Aluminium: {e}")
-
-            # 3. Brass
-            try:
-                df_br = load_sheet(file_bytes, "Brass")
-                bal_col = find_column(df_br, "bal"); d_col = find_column(df_br, "dia"); 
-                moq_col = find_column(df_br, "moq"); loc_col = find_column(df_br, "loc")
-                reorder_col = find_column(df_br, "reorder"); lead_col = find_column(df_br, "lead")
-                
-                doc_col = find_column(df_br, "document") or find_column(df_br, "order") or find_column(df_br, "bill") or find_column(df_br, "invoice")
-                if not doc_col: return {"success": False, "message": "Document/Bill No column is missing in the Brass Master sheet."}
-
-                records = []
-                for index, row in df_br.iterrows():
-                    balance = row.get(bal_col) if bal_col else None
-                    if pd.isna(balance) or str(balance).strip() == "": break
-                    balance = pd.to_numeric(balance, errors="coerce")
-                    if pd.isna(balance): continue
-                    
-                    doc_val = _fmt_str(row.get(doc_col))
-                    if not doc_val: 
-                        return {"success": False, "message": f"Document No is compulsory for all items! Missing in Brass sheet (Row {index+2})."}
-                    
-                    d = _fmt(row.get(d_col))
-                    records.append({ 
-                        "document_no": doc_val, "dia": d, 
-                        "location": str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else "",
-                        "reorder_level": _fmt(row.get(reorder_col)) if reorder_col else "",
-                        "lead_time": str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else "",
-                        "moq": _fmt(row.get(moq_col)) if moq_col else "", "balance": balance 
-                    })
-
-                    if balance > 0:
-                        hist_records.append({"date": today_str, "time": time_str, "material": "Brass", "desc": f"Dia:{d}", "qty": balance, "type": "IN", "document_no": doc_val})
-
-                self.inventory["Brass"] = pd.DataFrame(records)
-                self.inventory["Brass"].to_sql("brass", self.conn, if_exists="replace", index=False)
-                self._reload_memory("Brass")
-            except Exception as e: print(f"Warning mapping Brass: {e}")
-
-            if hist_records:
-                self.history = hist_records + self.history
-                pd.DataFrame(hist_records).to_sql("history", self.conn, if_exists="append", index=False)
+            if all_hists:
+                self.history = all_hists + self.history
+                pd.DataFrame(all_hists).to_sql("history", self.conn, if_exists="append", index=False)
 
             return {"success": True, "message": "Master sheet uploaded successfully! Initial stocks logged."}
         except Exception as e: return {"success": False, "message": f"Failed to read master file: {str(e)}"}
@@ -326,7 +267,7 @@ class InventoryManager:
     def _clean_dict(self, data):
         cleaned = {}
         for k, v in data.items():
-            if k in ['width', 'thickness', 'dia', 'moq', 'reorder_level', 'balance']: cleaned[k] = _fmt(v)
+            if k in ['width', 'thickness', 'moq', 'reorder_level', 'balance']: cleaned[k] = _fmt(v)
             elif k == 'document_no': cleaned[k] = _fmt_str(v)
             else: cleaned[k] = clean_text(v) if k not in ['location', 'lead_time'] else str(v).strip()
         return cleaned
@@ -346,12 +287,9 @@ class InventoryManager:
                 return {"success": False, "message": "Starting balance cannot be negative."}
 
             if not row_id:
-                if material == "CU": mask = self._match_cu(self.inventory["CU"], filtered_data.get('hardness'), filtered_data.get('width'), filtered_data.get('thickness'), filtered_data.get('type'))
-                elif material == "Aluminium": mask = self._match_al(self.inventory["Aluminium"], filtered_data.get('width'), filtered_data.get('thickness'), filtered_data.get('type'))
-                elif material == "Brass": mask = self._match_br(self.inventory["Brass"], filtered_data.get('dia'))
-
+                mask = self._match_universal(self.inventory[material], filtered_data.get('hardness'), filtered_data.get('width'), filtered_data.get('thickness'), filtered_data.get('radius'))
                 if mask is not None and mask.any():
-                    return {"success": False, "message": "An item with these exact dimensions and type already exists in the Master Database. You cannot add a duplicate."}
+                    return {"success": False, "message": "An item with these exact dimensions already exists in the Master Database. You cannot add a duplicate."}
 
             cursor = self.conn.cursor()
 
@@ -366,13 +304,9 @@ class InventoryManager:
                 cursor.execute(f"INSERT INTO {table} ({cols}) VALUES ({placeholders})", values)
                 
                 if filtered_data.get('balance', 0) > 0:
-                    desc = ""
-                    if material == "CU": desc = f"W:{_fmt(filtered_data.get('width'))} T:{_fmt(filtered_data.get('thickness'))} Type:{clean_text(filtered_data.get('type'))}"
-                    elif material == "Aluminium": desc = f"W:{_fmt(filtered_data.get('width'))} T:{_fmt(filtered_data.get('thickness'))} Type:{clean_text(filtered_data.get('type','REGULAR'))}"
-                    elif material == "Brass": desc = f"Dia:{_fmt(filtered_data.get('dia'))}"
-
+                    h, w, t, r = clean_text(filtered_data.get('hardness')), _fmt(filtered_data.get('width')), _fmt(filtered_data.get('thickness')), clean_text(filtered_data.get('radius'))
+                    desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
                     doc_no_log = filtered_data.get('document_no') or "ADMIN_ADD"
-
                     hist_rec = {"date": datetime.now().strftime("%Y-%m-%d"), "time": datetime.now().strftime("%H:%M:%S"), "material": material, "desc": desc, "qty": filtered_data['balance'], "type": "IN", "document_no": doc_no_log}
                     self.history.insert(0, hist_rec)
                     pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
@@ -392,39 +326,30 @@ class InventoryManager:
             return {"success": True, "message": "Row deleted successfully."}
         except Exception as e: return {"success": False, "message": str(e)}
 
-    def _match_cu(self, df, hardness, w, t, m_type):
+    def _match_universal(self, df, hardness, w, t, radius):
         hardness = clean_text(hardness) or "REGULAR"
-        m_type = clean_text(m_type)
+        radius = clean_text(radius)
+        
         m_h = df["hardness"].fillna("").str.upper() == hardness
-        m_ty = df["type"].fillna("").str.upper() == m_type
-        m_w = df["width"].isna() if w is None or w == "" else df["width"] == float(w)
-        m_t = df["thickness"].isna() if t is None or t == "" else df["thickness"] == float(t)
-        return m_h & m_w & m_t & m_ty
+        m_r = df["radius"].fillna("").str.upper() == radius
+        
+        w_val = float(w) if w not in [None, ""] else 0.0
+        t_val = float(t) if t not in [None, ""] else 0.0
+        
+        m_w = df["width"].fillna(0.0) == w_val
+        m_t = df["thickness"].fillna(0.0) == t_val
+        
+        return m_h & m_w & m_t & m_r
 
-    def _match_al(self, df, w, t, m_type):
-        m_type = clean_text(m_type) or "REGULAR"
-        m_ty = df["type"].fillna("").str.upper() == m_type
-        m_w = df["width"].isna() if w is None or w == "" else df["width"] == float(w)
-        m_t = df["thickness"].isna() if t is None or t == "" else df["thickness"] == float(t)
-        return m_ty & m_w & m_t
-
-    def _match_br(self, df, d):
-        return df["dia"].isna() if d is None or d == "" else df["dia"] == float(d)
-
-    def use_cu(self, quantity, hardness="REGULAR", width=None, thickness=None, material_type=None, action_date=None):
-        df = self.inventory["CU"]
-        mask = self._match_cu(df, hardness, width, thickness, material_type)
-        return self._consume(df, df.index[mask], quantity, {"material": "CU", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type)}"}, action_date)
-
-    def use_aluminium(self, quantity, width=None, thickness=None, material_type="REGULAR", action_date=None):
-        df = self.inventory["Aluminium"]
-        mask = self._match_al(df, width, thickness, material_type)
-        return self._consume(df, df.index[mask], quantity, {"material": "Aluminium", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type) or 'REGULAR'}"}, action_date)
-
-    def use_brass(self, quantity, dia, action_date=None):
-        df = self.inventory["Brass"]
-        mask = self._match_br(df, dia)
-        return self._consume(df, df.index[mask], quantity, {"material": "Brass", "desc": f"Dia:{_fmt(dia)}"}, action_date)
+    def use_material(self, material, quantity, hardness="REGULAR", width=None, thickness=None, radius=None, action_date=None):
+        df = self.inventory[material]
+        mask = self._match_universal(df, hardness, width, thickness, radius)
+        
+        w_val = float(width) if width not in [None, ""] else 0.0
+        t_val = float(thickness) if thickness not in [None, ""] else 0.0
+        desc = f"Hard:{clean_text(hardness) or 'REGULAR'} | W:{w_val} T:{t_val} Rad:{clean_text(radius)}"
+        
+        return self._consume(df, df.index[mask], quantity, {"material": material, "desc": desc}, action_date)
 
     def _consume(self, df, matching_rows, quantity, details, action_date):
         quantity = float(quantity)
@@ -448,23 +373,16 @@ class InventoryManager:
         pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
         return {"success": True, "message": "Material deducted successfully."}
 
-    def add_cu(self, quantity, hardness="REGULAR", width=None, thickness=None, material_type=None, action_date=None, moq=None, document_no=None, location="", reorder_level=None, lead_time="", allow_new=False):
-        df = self.inventory["CU"]
-        mask = self._match_cu(df, hardness, width, thickness, material_type)
-        new_row = {"document_no": document_no, "hardness": clean_text(hardness) or "REGULAR", "width": _fmt(width), "thickness": _fmt(thickness), "type": clean_text(material_type), "location": location, "reorder_level": reorder_level, "lead_time": lead_time, "moq": moq if moq is not None else "", "balance": 0.0}
-        return self._add_stock("CU", mask, new_row, quantity, {"material": "CU", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type)}", "document_no": document_no}, action_date, allow_new)
-
-    def add_aluminium(self, quantity, width=None, thickness=None, material_type="REGULAR", action_date=None, moq=None, document_no=None, location="", reorder_level=None, lead_time="", allow_new=False):
-        df = self.inventory["Aluminium"]
-        mask = self._match_al(df, width, thickness, material_type)
-        new_row = {"document_no": document_no, "type": clean_text(material_type) or "REGULAR", "width": _fmt(width), "thickness": _fmt(thickness), "location": location, "reorder_level": reorder_level, "lead_time": lead_time, "moq": moq if moq is not None else "", "balance": 0.0}
-        return self._add_stock("Aluminium", mask, new_row, quantity, {"material": "Aluminium", "desc": f"W:{_fmt(width)} T:{_fmt(thickness)} Type:{clean_text(material_type) or 'REGULAR'}", "document_no": document_no}, action_date, allow_new)
-
-    def add_brass(self, quantity, dia, action_date=None, moq=None, document_no=None, location="", reorder_level=None, lead_time="", allow_new=False):
-        df = self.inventory["Brass"]
-        mask = self._match_br(df, dia)
-        new_row = {"document_no": document_no, "dia": _fmt(dia), "location": location, "reorder_level": reorder_level, "lead_time": lead_time, "moq": moq if moq is not None else "", "balance": 0.0}
-        return self._add_stock("Brass", mask, new_row, quantity, {"material": "Brass", "desc": f"Dia:{_fmt(dia)}", "document_no": document_no}, action_date, allow_new)
+    def add_material(self, material, quantity, hardness="REGULAR", width=None, thickness=None, radius=None, action_date=None, moq=None, document_no=None, location="", reorder_level=None, lead_time="", allow_new=False):
+        df = self.inventory[material]
+        mask = self._match_universal(df, hardness, width, thickness, radius)
+        h = clean_text(hardness) or "REGULAR"; r = clean_text(radius)
+        w = float(width) if width not in [None, ""] else 0.0
+        t = float(thickness) if thickness not in [None, ""] else 0.0
+        
+        new_row = {"document_no": document_no, "hardness": h, "width": w, "thickness": t, "radius": r, "location": location, "reorder_level": reorder_level, "lead_time": lead_time, "moq": moq if moq is not None else "", "balance": 0.0}
+        desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
+        return self._add_stock(material, mask, new_row, quantity, {"material": material, "desc": desc, "document_no": document_no}, action_date, allow_new)
 
     def _add_stock(self, df_key, mask, new_row_dict, quantity, details, action_date, allow_new=False):
         quantity = float(quantity)
@@ -497,11 +415,10 @@ class InventoryManager:
             qty_col = find_column(raw_df, "inward") or find_column(raw_df, "qty")
             date_col = find_column(raw_df, "date")
             mat_col = find_column(raw_df, "material")
-            hard_col = find_column(raw_df, "hard")
-            w_col = find_column(raw_df, "width")
+            hard_col = find_column(raw_df, "hard") or find_column(raw_df, "remarks")
+            w_col = find_column(raw_df, "width") or find_column(raw_df, "dia")
             t_col = find_column(raw_df, "thick")
-            dia_col = find_column(raw_df, "dia")
-            type_col = find_column(raw_df, "type")
+            rad_col = find_column(raw_df, "radius") or find_column(raw_df, "type")
             moq_col = find_column(raw_df, "moq")
             doc_col = find_column(raw_df, "document") or find_column(raw_df, "order") or find_column(raw_df, "bill") or find_column(raw_df, "invoice") or find_column(raw_df, "ref")
             
@@ -526,57 +443,104 @@ class InventoryManager:
 
             for index, row in raw_df.iterrows():
                 try:
-                    qty = _fmt(row.get(qty_col))
-                    if not qty or qty <= 0: continue
+                    # GHOST ROW DETECTOR: If these 3 are blank, silently skip the row
+                    date_raw = row.get(date_col)
+                    mat_raw = row.get(mat_col)
+                    qty_raw = row.get(qty_col)
 
-                    date_val = row.get(date_col)
+                    is_date_empty = pd.isna(date_raw) or str(date_raw).strip() == ""
+                    is_mat_empty = pd.isna(mat_raw) or str(mat_raw).strip() == ""
+                    is_qty_empty = pd.isna(qty_raw) or str(qty_raw).strip() == ""
+
+                    if is_date_empty and is_mat_empty and is_qty_empty:
+                        continue 
+
+                    # 1. Check Date
+                    date_val = date_raw
+                    if is_date_empty:
+                        errors.append(f"Row {index+2}: Date cannot be empty.")
+                        continue
+                        
                     action_date = today_str 
-                    if pd.notna(date_val) and str(date_val).strip() != "":
-                        if isinstance(date_val, datetime): action_date = date_val.strftime("%Y-%m-%d")
-                        else: 
-                            parsed_date = pd.to_datetime(str(date_val).strip(), dayfirst=True, errors='coerce')
-                            if pd.isna(parsed_date):
-                                errors.append(f"Row {index+2}: Invalid Date '{date_val}'. Skipped.")
-                                continue
-                            action_date = parsed_date.strftime("%Y-%m-%d")
+                    if isinstance(date_val, datetime): action_date = date_val.strftime("%Y-%m-%d")
+                    else: 
+                        parsed_date = pd.to_datetime(str(date_val).strip(), dayfirst=True, errors='coerce')
+                        if pd.isna(parsed_date):
+                            errors.append(f"Row {index+2}: Invalid Date '{date_val}'. Skipped.")
+                            continue
+                        action_date = parsed_date.strftime("%Y-%m-%d")
 
                     if action_date > today_str: 
                         skipped_future_dates.add(action_date); continue 
 
-                    mat_raw = clean_text(row.get(mat_col))
-                    width = _fmt(row.get(w_col)) if w_col else None
-                    thick = _fmt(row.get(t_col)) if t_col else None
-                    dia = _fmt(row.get(dia_col)) if dia_col else None
-                    hardness_val = clean_text(row.get(hard_col)) if hard_col else ""
-                    type_val = clean_text(row.get(type_col)) if type_col else ""
-                    moq_val = _fmt(row.get(moq_col)) if moq_col else None
-                    
-                    doc_val = _fmt_str(row.get(doc_col))
-                    
-                    loc_val = str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else ""
-                    reorder_val = _fmt(row.get(reorder_col)) if reorder_col else None
-                    lead_val = str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else ""
-
-                    if not doc_val:
-                        errors.append(f"Row {index+2}: Document No is compulsory. Skipped.")
+                    # 2. Check Strict Material
+                    mat_raw_str = clean_text(mat_raw)
+                    if is_mat_empty:
+                        errors.append(f"Row {index+2}: Material cannot be empty.")
+                        continue
+                        
+                    if mat_raw_str in ["ALUMINIUM", "AL"]: mat_clean = "Aluminium"
+                    elif mat_raw_str == "BRASS": mat_clean = "Brass"
+                    elif mat_raw_str in ["CU", "COPPER"]: mat_clean = "CU"
+                    else:
+                        errors.append(f"Row {index+2}: Invalid Material '{mat_raw_str}'.")
                         continue
 
-                    if action_date in locked_history_dates: 
-                        hist_mat, desc = "", ""
-                        if mat_raw == "CU": hist_mat, desc = "CU", f"W:{_fmt(width)} T:{_fmt(thick)} Type:{type_val}"
-                        elif mat_raw in ["ALUMINIUM", "AL"]: hist_mat, desc = "Aluminium", f"W:{_fmt(width)} T:{_fmt(thick)} Type:{type_val}"
-                        elif mat_raw == "BRASS": hist_mat, desc = "Brass", f"Dia:{_fmt(dia)}"
+                    # 3. Check Quantity
+                    if is_qty_empty: continue
+                    qty = _fmt_numeric(qty_raw)
+                    if qty is None or qty <= 0: continue
 
-                        signature = (action_date, hist_mat, desc, qty)
+                    # 4. Check Mandatory Document No
+                    doc_raw = row.get(doc_col) if doc_col else ""
+                    if pd.isna(doc_raw) or str(doc_raw).strip() == "":
+                        errors.append(f"Row {index+2}: Document No is compulsory.")
+                        continue
+                    doc_val = _fmt_str(doc_raw)
+
+                    # 5. Check Strict Dimensions
+                    hard_raw = row.get(hard_col) if hard_col else ""
+                    rad_raw = row.get(rad_col) if rad_col else ""
+                    w_raw = row.get(w_col) if w_col else ""
+                    t_raw = row.get(t_col) if t_col else ""
+
+                    if pd.isna(hard_raw) or str(hard_raw).strip() == "":
+                        errors.append(f"Row {index+2}: Hardness cannot be empty (Use 'NA' if none).")
+                        continue
+                    if pd.isna(rad_raw) or str(rad_raw).strip() == "":
+                        errors.append(f"Row {index+2}: Radius cannot be empty (Use 'NA' if none).")
+                        continue
+                    if pd.isna(w_raw) or str(w_raw).strip() == "":
+                        errors.append(f"Row {index+2}: Width cannot be empty (Use '0' or 'NA').")
+                        continue
+                    if pd.isna(t_raw) or str(t_raw).strip() == "":
+                        errors.append(f"Row {index+2}: Thickness cannot be empty (Use '0' or 'NA').")
+                        continue
+
+                    width = _fmt_numeric(w_raw)
+                    thick = _fmt_numeric(t_raw)
+                    
+                    if width is None or thick is None:
+                        errors.append(f"Row {index+2}: Width and Thickness must be a valid number or 'NA'.")
+                        continue
+
+                    hardness_val = clean_text(hard_raw)
+                    rad_val = clean_text(rad_raw)
+                    moq_val = _fmt_numeric(row.get(moq_col)) if moq_col else None
+                    loc_val = str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else ""
+                    reorder_val = _fmt_numeric(row.get(reorder_col)) if reorder_col else None
+                    lead_val = str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else ""
+
+                    desc = f"Hard:{hardness_val} | W:{width} T:{thick} Rad:{rad_val}"
+
+                    if action_date in locked_history_dates: 
+                        signature = (action_date, mat_clean, desc, qty)
                         if signature in history_signatures: 
                             skipped_duplicate_dates.add(action_date); continue 
                         else: 
                             skipped_unique_dates.add(action_date); continue 
 
-                    if mat_raw == "CU": result = self.add_cu(qty, hardness_val, width, thick, type_val, action_date, moq_val, doc_val, loc_val, reorder_val, lead_val, allow_new=True)
-                    elif mat_raw in ["ALUMINIUM", "AL"]: result = self.add_aluminium(qty, width, thick, type_val, action_date, moq_val, doc_val, loc_val, reorder_val, lead_val, allow_new=True)
-                    elif mat_raw == "BRASS": result = self.add_brass(qty, dia, action_date, moq_val, doc_val, loc_val, reorder_val, lead_val, allow_new=True)
-                    else: errors.append(f"Row {index+2}: Unknown Material '{mat_raw}'"); continue
+                    result = self.add_material(mat_clean, qty, hardness_val, width, thick, rad_val, action_date, moq_val, doc_val, loc_val, reorder_val, lead_val, allow_new=True)
 
                     if not result.get("success", True): errors.append(f"Row {index+2}: {result.get('message', 'Failed to process')}")
                     else:
@@ -593,7 +557,7 @@ class InventoryManager:
                 errors.append(f"Skipped rows with future date(s): {', '.join(future_list[:3])}")
             if skipped_unique_dates:
                 unique_list = sorted(list(skipped_unique_dates))
-                errors.append(f"Orders for date(s) {', '.join(unique_list[:3])} clashing with a previous upload. Add manually.")
+                errors.append(f"Orders for date(s) {', '.join(unique_list[:3])} Altough the enteris are unique clashing with a previous upload dates altough the enteris are unique. Add manually.")
             if skipped_duplicate_dates:
                 errors.append(f"Duplicate entries detected.")
 
