@@ -151,7 +151,6 @@
                         </select>
                     </div>
                     
-                    <!-- NEW UNIVERSAL INPUTS FOR ALL 3 MATERIALS -->
                     <div id="field-hardness">
                         <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Hardness</label>
                         <input type="text" id="use-hardness" placeholder="REGULAR" value="REGULAR" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm shadow-inner">
@@ -159,11 +158,12 @@
                     <div id="fields-dimensions" class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide" id="label-width">Width / Dia</label>
-                            <input type="number" step="0.01" id="use-width" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                            <input type="number" step="0.01" id="use-width" placeholder="Required" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Thickness</label>
-                            <input type="number" step="0.01" id="use-thickness" placeholder="Req. (0 if NA)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                            <!-- UPDATED PLACEHOLDER TO REMOVE MENTION OF NA -->
+                            <input type="number" step="0.01" id="use-thickness" placeholder="Required (Enter 0)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
                         </div>
                     </div>
                     <div id="field-radius">
@@ -353,7 +353,7 @@
         let currentEditMat = 'CU';
         let masterDataCache = [];
         
-        // UNIFIED MASTER COLUMNS! 
+        // MASTER COLUMNS
         const MASTER_COLS = {
             'CU': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
             'Aluminium': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
@@ -490,8 +490,9 @@
             document.getElementById('filter-search').value = '';
             document.getElementById('filter-stock-status').value = 'ALL';
             if (currentTableData && currentTableData.length > 0) {
-                const filteredKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no');
-                filteredKeys.forEach(k => {
+                // EXCLUDE BALANCE FROM DROPDOWN CLEARING
+                const filterKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance');
+                filterKeys.forEach(k => {
                     const el = document.getElementById(`filter-col-${k}`);
                     if (el) el.value = '';
                 });
@@ -528,9 +529,10 @@
             const search = document.getElementById('filter-search')?.value.toLowerCase() || '';
             const stockStatus = document.getElementById('filter-stock-status')?.value || 'ALL';
 
-            const filteredKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no');
+            // EXCLUDE BALANCE FROM DROPDOWN GATHERING
+            const filterKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance');
             let colFilters = {};
-            filteredKeys.forEach(k => {
+            filterKeys.forEach(k => {
                 const el = document.getElementById(`filter-col-${k}`);
                 if (el && el.value) {
                     colFilters[k] = el.value;
@@ -549,7 +551,6 @@
                 if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
                 if (stockStatus === 'OUT' && bal > 0) return false;
 
-                // Dynamically check against ALL column headers (Excel Style)
                 for (let k in colFilters) {
                     let expected = colFilters[k];
                     let actual = (row[k] === null || row[k] === '') ? '-' : String(row[k]).trim().toUpperCase();
@@ -564,21 +565,21 @@
                 return true;
             });
 
-            renderDashboardTableBody(filteredData, filteredKeys);
+            const renderKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no');
+            renderDashboardTableBody(filteredData, renderKeys);
         }
 
-        // Renders table headers ONLY on load, preserving the <select> focus
         function renderDashboardTable(data) {
             const thead = document.getElementById('table-head');
             
             if (data && data.length > 0 && thead.innerHTML === '') {
-                const filteredKeys = Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no'); 
+                // EXCLUDE BALANCE FROM DROPDOWN CREATION
+                const headerKeys = Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance'); 
                 let headHtml = '';
                 
-                filteredKeys.forEach(k => { 
+                headerKeys.forEach(k => { 
                     const cleanTitle = k.replace('_', ' ').toUpperCase();
                     
-                    // Extract exact unique values for this specific column dropdown
                     const uniqueVals = [...new Set(currentTableData.map(r => r[k]))].map(v => (v === null || v === '') ? '-' : String(v).trim().toUpperCase());
                     const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
                     
@@ -598,17 +599,19 @@
                     </th>`; 
                 });
                 
+                // MANUALLY APPEND BALANCE HEADER SO IT HAS NO DROPDOWN
+                headHtml += `<th class="px-5 py-3 align-top min-w-[100px]"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">BALANCE</span></div></th>`;
+                
                 headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">Status</span></div></th>`;
                 headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">History</span></div></th>`; 
                 thead.innerHTML = headHtml;
             }
 
-            const filteredKeys = data && data.length > 0 ? Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no') : [];
-            renderDashboardTableBody(data, filteredKeys);
+            const rowKeys = data && data.length > 0 ? Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no') : [];
+            renderDashboardTableBody(data, rowKeys);
         }
 
-        // Renders only the dynamic body rows
-        function renderDashboardTableBody(data, filteredKeys) {
+        function renderDashboardTableBody(data, rowKeys) {
             const tbody = document.getElementById('table-body');
             tbody.innerHTML = '';
 
@@ -627,7 +630,7 @@
                     if (isNaN(reorder)) reorder = 50; 
                 }
 
-                filteredKeys.forEach(k => {
+                rowKeys.forEach(k => {
                     let val = row[k] === null || row[k] === "" ? '-' : row[k];
                     
                     if (k === 'balance') {
@@ -670,9 +673,11 @@
             const row = JSON.parse(decodeURIComponent(rowStr));
             const mat = currentViewTable;
 
+            // SMART NUMBER MATCHER: Ensures JS 0.0 perfectly matches Python 0.0
             const formatNum = (val) => {
-                if (val === null || val === "" || val === undefined || val === '-') return "None";
+                if (val === null || val === "" || val === undefined || val === '-') return "0.0";
                 let num = parseFloat(val);
+                if (isNaN(num)) return "0.0";
                 return Number.isInteger(num) ? num.toFixed(1) : num.toString();
             };
             
@@ -723,6 +728,7 @@
             document.getElementById('stock-history-modal').classList.add('hidden');
         }
 
+        // FIX: Bulletproof Time Sorting to prevent legacy database entries from crashing the table!
         function applyHistoryFilters() {
             const startDate = document.getElementById('hist-start-date').value;
             const endDate = document.getElementById('hist-end-date').value;
@@ -740,9 +746,10 @@
 
             filteredHistory.sort((a, b) => {
                 const getMs = (dateStr, timeStr) => {
+                    if (!dateStr) return 0;
                     if (!timeStr || timeStr === '-') return new Date(dateStr).getTime() || 0;
                     const d = new Date(dateStr + 'T' + timeStr);
-                    return isNaN(d.getTime()) ? new Date(dateStr).getTime() : d.getTime();
+                    return isNaN(d.getTime()) ? (new Date(dateStr).getTime() || 0) : d.getTime();
                 };
 
                 if (sortBy === 'date-desc') return getMs(b.date, b.time) - getMs(a.date, a.time);
@@ -925,9 +932,16 @@
             try {
                 const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                 const result = await res.json();
+                
                 if (res.ok) { 
                     document.getElementById('use-qty').value = ''; 
                     document.getElementById('use-document-no').value = ''; 
+                    
+                    // LOW STOCK POPUP ALERT
+                    if (transactionMode === 'OUT' && result.is_low_stock) {
+                        alert(`⚠️ LOW STOCK WARNING!\nThe remaining balance for this item is now ${result.remaining} kg, which is at or below its Reorder Level.`);
+                    }
+
                     await fetchDashboardData(); 
                 } 
                 else { 
@@ -1162,7 +1176,7 @@
                 hideLoader();
             }
         }
-f
+
         setModeUI('OUT'); 
         toggleFields(false);
         fetchDashboardData();
