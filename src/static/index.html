@@ -30,22 +30,45 @@
 
     <!-- INDIVIDUAL STOCK HISTORY MODAL -->
     <div id="stock-history-modal" class="hidden fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
-            <div class="p-6 border-b flex justify-between items-center bg-gray-50/50">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden">
+            
+            <div class="p-6 border-b flex justify-between items-center bg-gray-50/50 flex-wrap gap-4 shrink-0">
                 <div>
                     <h2 class="text-xl font-black text-gray-800">Item History Ledger</h2>
                     <p class="text-sm text-blue-600 font-bold mt-1" id="modal-stock-title">Item Details</p>
+                    <p class="text-sm text-gray-800 font-black mt-2 bg-blue-50 px-3 py-1 inline-block rounded border border-blue-100" id="modal-stock-balance">Current Balance: 0 kg</p>
                 </div>
-                <button onclick="closeStockHistoryModal()" class="text-gray-400 hover:text-red-600 transition font-black text-3xl leading-none">&times;</button>
+                
+                <div class="flex items-center gap-3 bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex-wrap">
+                    <span class="text-xs font-bold text-gray-500 pl-2">Filter:</span>
+                    <input type="date" id="modal-start-date" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold text-gray-700 bg-gray-50 focus:ring-blue-500" onchange="applyModalFilters()">
+                    <span class="text-xs text-gray-400 font-bold">to</span>
+                    <input type="date" id="modal-end-date" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold text-gray-700 bg-gray-50 focus:ring-blue-500" onchange="applyModalFilters()">
+                    
+                    <select id="modal-flow-type" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold text-gray-700 bg-gray-50 focus:ring-blue-500" onchange="applyModalFilters()">
+                        <option value="">All Flow</option>
+                        <option value="IN">Inward (+)</option>
+                        <option value="OUT">Outward (-)</option>
+                    </select>
+
+                    <div class="h-6 w-px bg-gray-300 mx-1"></div>
+                    
+                    <button onclick="exportModalExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-lg transition">↓ Excel</button>
+                    <button onclick="exportModalPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg transition">↓ PDF</button>
+                    
+                    <button onclick="closeStockHistoryModal()" class="text-gray-400 hover:text-red-600 transition font-black text-2xl leading-none ml-2 bg-gray-100 w-8 h-8 rounded-full flex items-center justify-center">&times;</button>
+                </div>
             </div>
+
             <div class="overflow-y-auto scroller flex-1 p-0 bg-white">
                 <table class="w-full text-left border-collapse">
-                    <thead class="bg-gray-50 shadow-sm sticky top-0">
-                        <tr class="text-gray-500 text-xs uppercase tracking-wider border-b">
-                            <th class="px-6 py-3">Action Date & Time</th>
-                            <th class="px-6 py-3">Flow</th>
-                            <th class="px-6 py-3">Document No.</th>
-                            <th class="px-6 py-3 text-right">Quantity</th>
+                    <thead class="bg-gray-100 shadow-sm sticky top-0 z-10 border-b border-gray-200">
+                        <tr class="text-gray-500 text-xs uppercase tracking-wider">
+                            <th class="px-6 py-3 bg-gray-100">Action Date</th>
+                            <th class="px-6 py-3 text-purple-700 bg-gray-100">Entry Date</th>
+                            <th class="px-6 py-3 bg-gray-100">Flow</th>
+                            <th class="px-6 py-3 bg-gray-100">Document No.</th>
+                            <th class="px-6 py-3 text-right bg-gray-100">Quantity</th>
                         </tr>
                     </thead>
                     <tbody id="modal-history-body" class="divide-y divide-gray-100 bg-white">
@@ -53,7 +76,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4 border-t bg-gray-50 text-right">
+            <div class="p-4 border-t bg-gray-50 text-right shrink-0">
                 <button onclick="closeStockHistoryModal()" class="bg-gray-800 text-white text-sm font-bold px-6 py-2.5 rounded-lg shadow-sm hover:bg-gray-900 transition">Close Ledger</button>
             </div>
         </div>
@@ -70,286 +93,335 @@
             <nav class="flex gap-2">
                 <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-link px-4 py-4 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition-colors">Dashboard</button>
                 <button onclick="switchView('history')" id="nav-history" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">History & Analytics</button>
-                <button onclick="switchView('report')" id="nav-report" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Monthly Report</button>
+                <button onclick="switchView('report')" id="nav-report" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Monthly Sheet</button>
                 <button onclick="switchView('tally')" id="nav-tally" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Tally Upload</button>
                 <button onclick="switchView('master')" id="nav-master" class="nav-link px-4 py-4 text-sm font-bold text-purple-600 hover:text-purple-800 border-b-2 border-transparent transition-colors">Master Setup</button>
             </nav>
         </div>
     </header>
 
-    <!-- VIEW 1: DASHBOARD -->
-    <div id="view-dashboard" class="view-section flex-1 flex p-6 gap-6 max-w-[90rem] mx-auto w-full">
-        <!-- LEFT COLUMN -->
-        <div class="flex-1 flex flex-col gap-6 min-w-0">
-            <div class="grid grid-cols-3 gap-5 shrink-0">
-                <div class="bg-gradient-to-br from-white to-orange-50 p-6 rounded-2xl shadow-sm border border-orange-100 flex flex-col relative overflow-hidden transition hover:shadow-md">
-                    <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-6 -mr-6">🟤</div>
-                    <span class="text-xs text-orange-600 font-black uppercase tracking-widest z-10 mb-1">Copper (CU)</span>
-                    <span class="text-4xl font-black text-gray-800 z-10" id="sum-cu">0 kg</span>
+    <main class="flex-1 relative bg-slate-50/50 w-full">
+
+        <!-- VIEW 1: DASHBOARD -->
+        <div id="view-dashboard" class="view-section flex p-6 gap-6 max-w-[95rem] mx-auto w-full fade-in">
+            <!-- LEFT COLUMN -->
+            <div class="flex-1 flex flex-col gap-6 min-w-0 h-full">
+                <div class="grid grid-cols-3 gap-5 shrink-0">
+                    <div class="bg-gradient-to-br from-white to-orange-50 p-6 rounded-2xl shadow-sm border border-orange-100 flex flex-col relative overflow-hidden transition hover:shadow-md">
+                        <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-6 -mr-6">🟤</div>
+                        <span class="text-xs text-orange-600 font-black uppercase tracking-widest z-10 mb-1">Copper (CU)</span>
+                        <span class="text-4xl font-black text-gray-800 z-10" id="sum-cu">0 kg</span>
+                    </div>
+                    <div class="bg-gradient-to-br from-white to-slate-100 p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col relative overflow-hidden transition hover:shadow-md">
+                        <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-6 -mr-6">⚪</div>
+                        <span class="text-xs text-slate-600 font-black uppercase tracking-widest z-10 mb-1">Aluminium</span>
+                        <span class="text-4xl font-black text-gray-800 z-10" id="sum-al">0 kg</span>
+                    </div>
+                    <div class="bg-gradient-to-br from-white to-yellow-50 p-6 rounded-2xl shadow-sm border border-yellow-200 flex flex-col relative overflow-hidden transition hover:shadow-md">
+                        <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-6 -mr-6">🟡</div>
+                        <span class="text-xs text-yellow-600 font-black uppercase tracking-widest z-10 mb-1">Brass</span>
+                        <span class="text-4xl font-black text-gray-800 z-10" id="sum-br">0 kg</span>
+                    </div>
                 </div>
-                <div class="bg-gradient-to-br from-white to-slate-100 p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col relative overflow-hidden transition hover:shadow-md">
-                    <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-6 -mr-6">⚪</div>
-                    <span class="text-xs text-slate-600 font-black uppercase tracking-widest z-10 mb-1">Aluminium</span>
-                    <span class="text-4xl font-black text-gray-800 z-10" id="sum-al">0 kg</span>
-                </div>
-                <div class="bg-gradient-to-br from-white to-yellow-50 p-6 rounded-2xl shadow-sm border border-yellow-200 flex flex-col relative overflow-hidden transition hover:shadow-md">
-                    <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-6 -mr-6">🟡</div>
-                    <span class="text-xs text-yellow-600 font-black uppercase tracking-widest z-10 mb-1">Brass</span>
-                    <span class="text-4xl font-black text-gray-800 z-10" id="sum-br">0 kg</span>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+                    <div class="flex border-b border-gray-200 bg-gray-50/80 shrink-0">
+                        <button onclick="loadTable('CU')" id="tab-CU" class="tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white transition-colors">Copper (CU)</button>
+                        <button onclick="loadTable('Aluminium')" id="tab-Aluminium" class="tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition-colors">Aluminium</button>
+                        <button onclick="loadTable('Brass')" id="tab-Brass" class="tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition-colors">Brass</button>
+                    </div>
+                    
+                    <div id="dynamic-filters" class="bg-white border-b border-gray-100 p-3.5 flex flex-wrap gap-4 items-center shrink-0 shadow-sm z-10">
+                        <!-- Filters injected via JS -->
+                    </div>
+
+                    <div class="flex justify-end gap-3 px-4 py-2.5 bg-gray-50/50 border-b border-gray-200 shrink-0">
+                        <button onclick="exportExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-4 py-1.5 rounded-md shadow-sm transition">↓ Export Excel</button>
+                        <button onclick="exportPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-4 py-1.5 rounded-md shadow-sm transition">↓ Export PDF</button>
+                    </div>
+                    
+                    <div class="overflow-auto scroller w-full max-h-[800px] bg-white relative">
+                        <table id="inventory-table" class="w-full text-left border-collapse relative min-w-max">
+                            <thead class="bg-gray-50/80 shadow-sm sticky top-0 z-20 border-b border-gray-200">
+                                <tr id="table-head" class="text-gray-500 text-xs uppercase tracking-wider bg-gray-50"></tr>
+                            </thead>
+                            <tbody id="table-body" class="divide-y divide-gray-100 bg-white"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
-                <div class="flex border-b border-gray-200 bg-gray-50/80 shrink-0">
-                    <button onclick="loadTable('CU')" id="tab-CU" class="tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white transition-colors">Copper (CU)</button>
-                    <button onclick="loadTable('Aluminium')" id="tab-Aluminium" class="tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition-colors">Aluminium</button>
-                    <button onclick="loadTable('Brass')" id="tab-Brass" class="tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition-colors">Brass</button>
-                </div>
-                
-                <div id="dynamic-filters" class="bg-white border-b border-gray-100 p-3.5 flex flex-wrap gap-4 items-center shrink-0 shadow-sm z-10">
-                    <!-- Filters injected via JS -->
+            <!-- RIGHT COLUMN -->
+            <div class="w-[22rem] flex flex-col gap-6 shrink-0 h-full pb-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 shrink-0">
+                    <div class="flex bg-gray-100/80 rounded-lg p-1.5 mb-5 shadow-inner">
+                        <button type="button" id="mode-out" onclick="setModeUI('OUT')" class="flex-1 py-1.5 text-sm font-bold rounded-md bg-white shadow-sm text-red-600 transition">Deduct (-)</button>
+                        <button type="button" id="mode-in" onclick="setModeUI('IN')" class="flex-1 py-1.5 text-sm font-bold rounded-md text-gray-500 hover:text-gray-800 transition">Add (+)</button>
+                    </div>
+                    <form id="transaction-form" onsubmit="submitTransaction(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Action Date</label>
+                            <input type="date" id="action-date" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50">
+                        </div>
+
+                        <div id="field-document-no" class="hidden">
+                            <label class="block text-xs font-bold text-blue-600 uppercase tracking-wide">Document No.</label>
+                            <input type="text" id="use-document-no" placeholder="Required for Inward" class="w-full border-blue-200 border-2 focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-blue-50/50 shadow-inner font-bold text-blue-900">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Select Material</label>
+                            <select id="use-material" onchange="toggleFields(true)" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50 font-semibold text-gray-800">
+                                <option value="CU">Copper (CU)</option>
+                                <option value="Aluminium">Aluminium</option>
+                                <option value="Brass">Brass</option>
+                            </select>
+                        </div>
+                        
+                        <div id="fields-dimensions" class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide" id="label-width">Width / Dia</label>
+                                <input type="number" step="0.001" id="use-width" placeholder="Required" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Thickness</label>
+                                <input type="number" step="0.001" id="use-thickness" placeholder="Req. (Enter 0)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div id="field-hardness">
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Hardness</label>
+                                <select id="use-hardness" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner font-semibold text-gray-800 cursor-pointer">
+                                    <option value="HH">HH (Half Hard)</option>
+                                    <option value="FH">FH (Full Hard)</option>
+                                    <option value="REGULAR">REGULAR</option>
+                                </select>
+                            </div>
+                            <div id="field-radius">
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Radius</label>
+                                <select id="use-radius" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner font-semibold text-gray-800 cursor-pointer">
+                                    <option value="CR">CR</option>
+                                    <option value="FR">FR</option>
+                                    <option value="NA">NA</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Quantity (kg)</label>
+                            <input type="number" step="0.001" min="0.001" id="use-qty" required class="w-full border-blue-400 focus:ring-blue-500 focus:border-blue-500 border-2 p-3 rounded-lg mt-1 text-lg font-black text-blue-900 bg-blue-50 shadow-inner">
+                        </div>
+                        <button type="submit" id="submit-btn" class="w-full bg-red-600 text-white font-black py-3 rounded-lg hover:bg-red-700 transition-all shadow-md mt-2">Submit Deduction</button>
+                    </form>
                 </div>
 
-                <div class="flex justify-end gap-3 px-4 py-2.5 bg-gray-50/50 border-b border-gray-200 shrink-0">
-                    <button onclick="exportExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-4 py-1.5 rounded-md shadow-sm transition">↓ Export Excel</button>
-                    <button onclick="exportPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-4 py-1.5 rounded-md shadow-sm transition">↓ Export PDF</button>
-                </div>
-                
-                <div class="overflow-x-auto scroller">
-                    <table id="inventory-table" class="w-full text-left border-collapse relative min-w-max">
-                        <thead class="bg-gray-50/80 shadow-sm z-10 border-b border-gray-200"><tr id="table-head" class="text-gray-500 text-xs uppercase tracking-wider"></tr></thead>
-                        <tbody id="table-body" class="divide-y divide-gray-100 bg-white"></tbody>
-                    </table>
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden shrink-0">
+                    <div class="flex justify-between items-center p-4 border-b bg-gray-50/80">
+                        <h2 class="text-sm font-black text-gray-800 uppercase tracking-wide">Recent Flow</h2>
+                        <button onclick="switchView('history')" class="text-xs text-blue-600 font-bold hover:underline">View All</button>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white" id="mini-history-log"></div>
                 </div>
             </div>
         </div>
 
-        <!-- RIGHT COLUMN -->
-        <div class="w-[22rem] flex flex-col gap-6 shrink-0">
+        <!-- VIEW 2: HISTORY & ANALYTICS -->
+        <div id="view-history" class="view-section hidden-view flex flex-col p-6 gap-6 max-w-[95rem] mx-auto w-full fade-in">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-                <div class="flex bg-gray-100/80 rounded-lg p-1.5 mb-5 shadow-inner">
-                    <button type="button" id="mode-out" onclick="setModeUI('OUT')" class="flex-1 py-1.5 text-sm font-bold rounded-md bg-white shadow-sm text-red-600 transition">Deduct (-)</button>
-                    <button type="button" id="mode-in" onclick="setModeUI('IN')" class="flex-1 py-1.5 text-sm font-bold rounded-md text-gray-500 hover:text-gray-800 transition">Add (+)</button>
-                </div>
-                <form id="transaction-form" onsubmit="submitTransaction(event)" class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Action Date</label>
-                        <input type="date" id="action-date" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50">
+                <h2 class="text-lg font-black text-gray-800 mb-4">Total Stock Distribution (kg)</h2>
+                <div class="h-64 w-full"><canvas id="stockChart"></canvas></div>
+            </div>
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                <div class="p-5 border-b bg-gray-50 flex justify-between items-center flex-wrap gap-4 shrink-0">
+                    <div class="flex items-center gap-4">
+                        <h2 class="text-lg font-black text-gray-800">Complete Transaction History</h2>
+                        <button onclick="exportHistoryExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export Excel</button>
+                        <button onclick="exportHistoryPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export PDF</button>
                     </div>
-
-                    <div id="field-document-no" class="hidden">
-                        <label class="block text-xs font-bold text-blue-600 uppercase tracking-wide">Document No.</label>
-                        <input type="text" id="use-document-no" placeholder="Required for Inward" class="w-full border-blue-200 border-2 focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-blue-50/50 shadow-inner font-bold text-blue-900">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Select Material</label>
-                        <select id="use-material" onchange="toggleFields(true)" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50 font-semibold text-gray-800">
+                    
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <select id="hist-category" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-medium focus:ring-blue-500" onchange="applyHistoryFilters()">
+                            <option value="">All Materials</option>
                             <option value="CU">Copper (CU)</option>
                             <option value="Aluminium">Aluminium</option>
                             <option value="Brass">Brass</option>
                         </select>
+
+                        <span class="text-sm font-bold text-gray-600 ml-2">Date:</span>
+                        <input type="date" id="hist-start-date" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm focus:ring-blue-500" onchange="applyHistoryFilters()">
+                        <span class="text-sm text-gray-500 font-bold">to</span>
+                        <input type="date" id="hist-end-date" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm focus:ring-blue-500" onchange="applyHistoryFilters()">
+                        
+                        <select id="hist-type" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-medium focus:ring-blue-500" onchange="applyHistoryFilters()">
+                            <option value="">All Flow (IN/OUT)</option>
+                            <option value="IN">Inward Only (+)</option>
+                            <option value="OUT">Outward Only (-)</option>
+                        </select>
+
+                        <select id="hist-sort" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-bold text-purple-700 focus:ring-purple-500" onchange="applyHistoryFilters()">
+                            <option value="entry-desc">Sort: Entry Date (Newest First)</option>
+                            <option value="entry-asc">Sort: Entry Date (Oldest First)</option>
+                            <option value="date-desc">Sort: Action Date (Newest First)</option>
+                            <option value="date-asc">Sort: Action Date (Oldest First)</option>
+                            <option value="qty-desc">Quantity: High to Low (Most)</option>
+                            <option value="qty-asc">Quantity: Low to High (Least)</option>
+                        </select>
                     </div>
-                    
-                    <div id="field-hardness">
-                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Hardness</label>
-                        <input type="text" id="use-hardness" placeholder="REGULAR" value="REGULAR" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm shadow-inner">
-                    </div>
-                    <div id="fields-dimensions" class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide" id="label-width">Width / Dia</label>
-                            <input type="number" step="0.01" id="use-width" placeholder="Required" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Thickness</label>
-                            <input type="number" step="0.01" id="use-thickness" placeholder="Req. (Enter 0)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
-                        </div>
-                    </div>
-                    <div id="field-radius">
-                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Radius (CR/FR)</label>
-                        <input type="text" id="use-radius" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm shadow-inner">
-                    </div>
-                    <div class="pt-2">
-                        <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Quantity (kg)</label>
-                        <input type="number" step="0.01" min="0.01" id="use-qty" required class="w-full border-blue-400 focus:ring-blue-500 focus:border-blue-500 border-2 p-3 rounded-lg mt-1 text-lg font-black text-blue-900 bg-blue-50 shadow-inner">
-                    </div>
-                    <button type="submit" id="submit-btn" class="w-full bg-red-600 text-white font-black py-3 rounded-lg hover:bg-red-700 transition-all shadow-md mt-2">Submit Deduction</button>
-                </form>
-            </div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="flex justify-between items-center p-4 border-b bg-gray-50/80">
-                    <h2 class="text-sm font-black text-gray-800 uppercase tracking-wide">Recent Flow</h2>
-                    <button onclick="switchView('history')" class="text-xs text-blue-600 font-bold hover:underline">View All</button>
-                </div>
-                <div class="p-4 space-y-3 bg-white" id="mini-history-log"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- VIEW 2: HISTORY & ANALYTICS -->
-    <div id="view-history" class="view-section hidden-view flex-1 flex flex-col p-6 gap-6 max-w-[90rem] mx-auto w-full fade-in">
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-            <h2 class="text-lg font-black text-gray-800 mb-4">Total Stock Distribution (kg)</h2>
-            <div class="h-64 w-full"><canvas id="stockChart"></canvas></div>
-        </div>
-        
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col flex-1 min-h-[500px]">
-            <div class="p-5 border-b bg-gray-50 flex justify-between items-center flex-wrap gap-4 shrink-0">
-                <div class="flex items-center gap-4">
-                    <h2 class="text-lg font-black text-gray-800">Complete Transaction History</h2>
-                    <button onclick="exportHistoryExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export Excel</button>
-                    <button onclick="exportHistoryPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export PDF</button>
-                </div>
-                <div class="flex items-center gap-3 flex-wrap">
-                    <select id="hist-category" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-medium focus:ring-blue-500" onchange="applyHistoryFilters()">
-                        <option value="">All Materials</option>
-                        <option value="CU">Copper (CU)</option>
-                        <option value="Aluminium">Aluminium</option>
-                        <option value="Brass">Brass</option>
-                    </select>
-
-                    <span class="text-sm font-bold text-gray-600 ml-2">Date:</span>
-                    <input type="date" id="hist-start-date" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm focus:ring-blue-500" onchange="applyHistoryFilters()">
-                    <span class="text-sm text-gray-500 font-bold">to</span>
-                    <input type="date" id="hist-end-date" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm focus:ring-blue-500" onchange="applyHistoryFilters()">
-                    
-                    <select id="hist-type" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-medium focus:ring-blue-500" onchange="applyHistoryFilters()">
-                        <option value="">All Flow (IN/OUT)</option>
-                        <option value="IN">Inward Only (+)</option>
-                        <option value="OUT">Outward Only (-)</option>
-                    </select>
-
-                    <select id="hist-sort" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-bold text-purple-700 focus:ring-purple-500" onchange="applyHistoryFilters()">
-                        <option value="entry-desc">Sort: Entry Date (Newest First)</option>
-                        <option value="entry-asc">Sort: Entry Date (Oldest First)</option>
-                        <option value="date-desc">Sort: Action Date (Newest First)</option>
-                        <option value="date-asc">Sort: Action Date (Oldest First)</option>
-                        <option value="qty-desc">Quantity: High to Low (Most)</option>
-                        <option value="qty-asc">Quantity: Low to High (Least)</option>
-                    </select>
-                </div>
-            </div>
-            
-            <div class="overflow-x-auto scroller flex-1 bg-white">
-                <table class="w-full text-left border-collapse min-w-max">
-                    <thead class="bg-gray-100 shadow-sm sticky top-0 z-10 border-b border-gray-200">
-                        <tr class="text-gray-600 text-[11px] uppercase tracking-wider">
-                            <th class="px-5 py-3">Action Date</th>
-                            <th class="px-5 py-3 text-purple-700 font-black">Entry Date</th>
-                            <th class="px-5 py-3">Flow</th>
-                            <th class="px-5 py-3">Document No</th>
-                            <th class="px-5 py-3">Material</th>
-                            <th class="px-5 py-3">Details / Dimensions</th>
-                            <th class="px-5 py-3 text-right">Quantity</th>
-                        </tr>
-                    </thead>
-                    <tbody id="full-history-body" class="divide-y divide-gray-100 text-sm"></tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- VIEW 3: MONTHLY REPORT -->
-    <div id="view-report" class="view-section hidden-view flex-1 flex flex-col p-6 gap-6 w-full fade-in">
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex justify-between items-center">
-            <div>
-                <div class="flex items-center">
-                    <h2 class="text-2xl font-black text-gray-800">Monthly Inventory Ledger</h2>
-                    <input type="month" id="report-month" onchange="loadMonthlyReport()" class="ml-5 border border-gray-300 p-2.5 rounded-lg bg-gray-50 font-bold text-gray-700 shadow-sm cursor-pointer hover:border-blue-400 transition">
-                </div>
-                <p class="text-sm text-gray-500 mt-1 font-medium">Live Inward/Outward flows computed per day.</p>
-            </div>
-            <button onclick="exportMonthlyExcel()" class="bg-green-600 text-white font-black py-3 px-6 rounded-lg hover:bg-green-700 shadow-md transition transform hover:-translate-y-0.5">
-                ↓ Download Ledger (Excel)
-            </button>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
-            <div class="flex border-b border-gray-200 bg-gray-50 shrink-0">
-                <button onclick="loadReportTable('CU')" id="rep-tab-CU" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white transition">Copper (CU)</button>
-                <button onclick="loadReportTable('Aluminium')" id="rep-tab-Aluminium" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition">Aluminium</button>
-                <button onclick="loadReportTable('Brass')" id="rep-tab-Brass" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition">Brass</button>
-            </div>
-            <div class="overflow-x-auto scroller">
-                <table class="w-full text-left border-collapse relative min-w-max">
-                    <thead id="report-table-head" class="bg-white z-20"></thead>
-                    <tbody id="report-table-body" class="divide-y divide-gray-200"></tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- VIEW 4: TALLY UPLOAD -->
-    <div id="view-tally" class="view-section hidden-view flex-1 flex flex-col p-6 gap-6 max-w-3xl mx-auto w-full fade-in">
-        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 text-center">
-            <div class="mx-auto w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 border border-blue-100">
-                <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-            </div>
-            <h2 class="text-2xl font-black text-gray-800 mb-2">Upload Bulk Order Sheet</h2>
-            <p class="text-sm text-gray-500 mb-8 font-medium">Upload an Excel (.xlsx) export to automatically bulk-add inward stock to specific dates.</p>
-            <div class="border-2 border-dashed border-blue-200 rounded-xl p-10 bg-blue-50/30 flex flex-col items-center hover:bg-blue-50 transition-colors">
-                <input type="file" id="tally-file" accept=".xlsx, .xls" class="block w-full text-sm text-gray-600 file:mr-4 file:py-2.5 file:px-5 file:rounded-lg file:border-0 file:text-sm file:font-bold file:bg-white file:text-blue-700 file:shadow-sm hover:file:bg-gray-50 mx-auto max-w-sm mb-6 cursor-pointer">
-                <button onclick="uploadTallySheet()" id="tally-upload-btn" class="bg-blue-600 text-white font-black py-3 px-8 rounded-lg hover:bg-blue-700 transition shadow-md w-full max-w-sm">Process Sheet</button>
-            </div>
-            <div id="tally-results" class="mt-6 hidden text-left"></div>
-        </div>
-    </div>
-
-    <!-- VIEW 5: MASTER SETUP & DATABASE EDITOR -->
-    <div id="view-master" class="view-section hidden-view flex-1 flex flex-col p-6 gap-6 max-w-[90rem] mx-auto w-full fade-in">
-        <div id="master-auth-screen" class="bg-white p-10 rounded-2xl shadow-xl border border-gray-200 text-center max-w-md mx-auto mt-16 relative overflow-hidden">
-            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-500 to-indigo-600"></div>
-            <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-purple-50 mb-6 border border-purple-100">
-                <svg class="h-8 w-8 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            </div>
-            <h2 class="text-2xl font-black text-gray-800 mb-2">Admin Security Lock</h2>
-            <p class="text-sm text-gray-500 mb-8 font-medium">Database editing requires administrator privileges.</p>
-            <input type="password" id="master-unlock-pass" class="w-full border-gray-300 border-2 p-3.5 rounded-lg text-lg bg-gray-50 mb-5 focus:border-purple-500 focus:ring-purple-500 outline-none text-center font-bold tracking-[0.3em] shadow-inner" placeholder="••••••••">
-            <button onclick="unlockMaster()" class="w-full bg-purple-600 text-white font-black py-3.5 rounded-lg hover:bg-purple-700 transition-all shadow-md transform hover:-translate-y-0.5">Unlock Database</button>
-        </div>
-
-        <div id="master-content-screen" class="hidden flex-col gap-6 w-full">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-purple-600 flex justify-between items-center">
-                <div>
-                    <h2 class="text-lg font-black text-gray-800 mb-1">1. Initial Master Upload</h2>
-                    <p class="text-sm text-gray-500 font-medium">Upload starting Master Excel sheet to populate the database. <span class="text-red-500">Warning: Overwrites existing data.</span></p>
-                </div>
-                <div class="flex items-center gap-4 bg-gray-50 p-2 rounded-xl border border-gray-200">
-                    <input type="file" id="master-file" accept=".xlsx, .xls" class="text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-bold file:bg-white file:text-purple-700 file:shadow-sm hover:file:bg-gray-50 cursor-pointer">
-                    <button onclick="uploadMasterSheet()" id="master-upload-btn" class="bg-purple-600 text-white font-black py-2.5 px-6 rounded-lg hover:bg-purple-700 transition shadow-md">Initialize</button>
-                </div>
-            </div>
-            <div id="master-results" class="hidden"></div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col flex-1 min-h-[400px] overflow-hidden">
-                <div class="p-5 border-b bg-gray-50/80 flex justify-between items-center shrink-0">
-                     <div>
-                        <h2 class="text-lg font-black text-gray-800">2. Database Editor</h2>
-                        <p class="text-xs text-gray-500 font-medium mt-0.5">Add new items directly or safely edit Details, MOQ, and Balances.</p>
-                     </div>
-                     <button onclick="addNewMasterRow()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-black shadow-md transition transform hover:-translate-y-0.5">+ Add New Item</button>
                 </div>
                 
-                <div class="flex border-b border-gray-200 bg-gray-50 shrink-0">
-                    <button onclick="loadMasterEditor('CU')" id="edit-tab-CU" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-blue-600 bg-white border-b-2 border-blue-600">Copper (CU)</button>
-                    <button onclick="loadMasterEditor('Aluminium')" id="edit-tab-Aluminium" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 border-b-2 border-transparent transition">Aluminium</button>
-                    <button onclick="loadMasterEditor('Brass')" id="edit-tab-Brass" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 border-b-2 border-transparent transition">Brass</button>
-                </div>
-
-                <div class="overflow-x-auto scroller flex-1 p-5 bg-slate-50">
-                    <table class="w-full text-left border-collapse bg-white shadow-sm border border-gray-200 rounded-xl overflow-hidden min-w-max">
-                        <thead class="bg-gray-100 sticky top-0 shadow-sm z-10">
-                            <tr id="edit-table-head" class="text-gray-600 text-xs uppercase tracking-wider border-b border-gray-200"></tr>
+                <div class="overflow-auto scroller w-full max-h-[800px] bg-white relative">
+                    <table class="w-full text-left border-collapse min-w-max relative">
+                        <thead class="bg-gray-100 shadow-sm sticky top-0 z-20 border-b border-gray-200">
+                            <tr class="text-gray-600 text-[11px] uppercase tracking-wider">
+                                <th class="px-5 py-3">Action Date</th>
+                                <th class="px-5 py-3 text-purple-700 font-black">Entry Date</th>
+                                <th class="px-5 py-3">Flow</th>
+                                <th class="px-5 py-3">Document No</th>
+                                <th class="px-5 py-3">Material</th>
+                                <th class="px-5 py-3">Hardness</th>
+                                <th class="px-5 py-3">Width</th>
+                                <th class="px-5 py-3">Thickness</th>
+                                <th class="px-5 py-3">Radius</th>
+                                <th class="px-5 py-3 text-right">Quantity</th>
+                            </tr>
                         </thead>
-                        <tbody id="edit-table-body" class="divide-y divide-gray-100 text-sm"></tbody>
+                        <tbody id="full-history-body" class="divide-y divide-gray-100 text-sm"></tbody>
                     </table>
                 </div>
             </div>
         </div>
-    </div>
+
+        <!-- VIEW 3: MONTHLY REPORT (UPGRADED WITH CUSTOM DATE FILTERS & PDF EXPORT) -->
+        <div id="view-report" class="view-section hidden-view flex flex-col p-6 gap-6 w-full fade-in">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex justify-between items-center shrink-0 flex-wrap gap-4">
+                <div>
+                    <div class="flex items-center flex-wrap gap-3">
+                        <h2 class="text-2xl font-black text-gray-800">Filtered Ledger</h2>
+                        
+                        <!-- NEW CUSTOM DATE RANGE PICKER (Replaces the Month Picker!) -->
+                        <div class="flex items-center gap-2 ml-4 bg-gray-50 p-1.5 rounded-lg border border-gray-200 shadow-sm">
+                            <span class="text-xs font-bold text-gray-500 pl-2">From:</span>
+                            <input type="date" id="report-start-date" onchange="loadMonthlyReport()" class="border border-gray-300 rounded px-2 py-1 text-xs font-bold text-gray-700 bg-white focus:ring-blue-500 cursor-pointer">
+                            <span class="text-xs font-bold text-gray-400">to</span>
+                            <input type="date" id="report-end-date" onchange="loadMonthlyReport()" class="border border-gray-300 rounded px-2 py-1 text-xs font-bold text-gray-700 bg-white focus:ring-blue-500 cursor-pointer">
+                        </div>
+
+                        <button onclick="clearReportFilters()" class="text-xs font-bold text-gray-500 hover:text-red-600 underline ml-2 transition">Clear Item Filters</button>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2 font-medium">Live Inward/Outward flows computed per day. <strong class="text-blue-600">Click any row or cell to view its specific transaction history!</strong></p>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <button onclick="exportMonthlyExcel()" class="bg-green-600 text-white font-black py-2.5 px-5 rounded-lg hover:bg-green-700 shadow-sm transition transform hover:-translate-y-0.5 text-sm flex items-center gap-2">
+                        ↓ Excel
+                    </button>
+                    <button onclick="exportMonthlyPDF()" class="bg-red-600 text-white font-black py-2.5 px-5 rounded-lg hover:bg-red-700 shadow-sm transition transform hover:-translate-y-0.5 text-sm flex items-center gap-2">
+                        ↓ PDF
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col flex-1 min-h-0 overflow-hidden">
+                <div class="flex border-b border-gray-200 bg-gray-50 shrink-0">
+                    <button onclick="loadReportTable('CU')" id="rep-tab-CU" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white transition">Copper (CU)</button>
+                    <button onclick="loadReportTable('Aluminium')" id="rep-tab-Aluminium" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition">Aluminium</button>
+                    <button onclick="loadReportTable('Brass')" id="rep-tab-Brass" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition">Brass</button>
+                </div>
+                <div class="overflow-auto scroller w-full max-h-[800px] relative bg-white">
+                    <table class="w-full text-left border-collapse relative min-w-max">
+                        <thead id="report-table-head" class="bg-white sticky top-0 z-30 shadow-sm"></thead>
+                        <tbody id="report-table-body" class="divide-y divide-gray-200 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: TALLY UPLOAD -->
+        <div id="view-tally" class="view-section hidden-view flex flex-col p-6 gap-6 max-w-3xl mx-auto w-full fade-in">
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 text-center mt-10">
+                <div class="mx-auto w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 border border-blue-100">
+                    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                </div>
+                <h2 class="text-2xl font-black text-gray-800 mb-2">Upload Bulk Order Sheet</h2>
+                <p class="text-sm text-gray-500 mb-8 font-medium">Upload an Excel (.xlsx) export to automatically bulk-add inward stock to specific dates.</p>
+                <div class="border-2 border-dashed border-blue-200 rounded-xl p-10 bg-blue-50/30 flex flex-col items-center hover:bg-blue-50 transition-colors">
+                    <input type="file" id="tally-file" accept=".xlsx, .xls" class="block w-full text-sm text-gray-600 file:mr-4 file:py-2.5 file:px-5 file:rounded-lg file:border-0 file:text-sm file:font-bold file:bg-white file:text-blue-700 file:shadow-sm hover:file:bg-gray-50 mx-auto max-w-sm mb-6 cursor-pointer">
+                    <button onclick="uploadTallySheet()" id="tally-upload-btn" class="bg-blue-600 text-white font-black py-3 px-8 rounded-lg hover:bg-blue-700 transition shadow-md w-full max-w-sm">Process Sheet</button>
+                </div>
+                <div id="tally-results" class="mt-6 hidden text-left"></div>
+            </div>
+        </div>
+
+        <!-- VIEW 5: MASTER SETUP & DATABASE EDITOR -->
+        <div id="view-master" class="view-section hidden-view flex flex-col p-6 gap-6 max-w-[90rem] mx-auto w-full fade-in">
+            <div id="master-auth-screen" class="bg-white p-10 rounded-2xl shadow-xl border border-gray-200 text-center max-w-md mx-auto mt-16 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-500 to-indigo-600"></div>
+                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-purple-50 mb-6 border border-purple-100">
+                    <svg class="h-8 w-8 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <h2 class="text-2xl font-black text-gray-800 mb-2">Admin Security Lock</h2>
+                <p class="text-sm text-gray-500 mb-8 font-medium">Database editing requires administrator privileges.</p>
+                <input type="password" id="master-unlock-pass" class="w-full border-gray-300 border-2 p-3.5 rounded-lg text-lg bg-gray-50 mb-5 focus:border-purple-500 focus:ring-purple-500 outline-none text-center font-bold tracking-[0.3em] shadow-inner" placeholder="••••••••">
+                <button onclick="unlockMaster()" class="w-full bg-purple-600 text-white font-black py-3.5 rounded-lg hover:bg-purple-700 transition-all shadow-md transform hover:-translate-y-0.5">Unlock Database</button>
+            </div>
+
+            <div id="master-content-screen" class="hidden flex-col gap-6 w-full h-full">
+                <div class="flex gap-6 shrink-0">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-indigo-600 flex-1 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-lg font-black text-gray-800 mb-1">Database Backup</h2>
+                            <p class="text-sm text-gray-500 font-medium">Download a raw copy of your entire SQLite database.</p>
+                        </div>
+                        <button onclick="window.location.href='/api/backup/download'" class="bg-indigo-50 text-indigo-700 font-black py-2.5 px-6 rounded-xl hover:bg-indigo-100 border border-indigo-200 transition shadow-sm flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Download .DB File
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-purple-600 flex-1 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-lg font-black text-gray-800 mb-1">Initial Master Upload</h2>
+                            <p class="text-xs text-red-500 font-bold uppercase tracking-wider">Warning: Overwrites existing data.</p>
+                        </div>
+                        <div class="flex items-center gap-4 bg-gray-50 p-2 rounded-xl border border-gray-200">
+                            <input type="file" id="master-file" accept=".xlsx, .xls" class="text-xs text-gray-600 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white file:text-purple-700 file:shadow-sm hover:file:bg-gray-50 cursor-pointer w-48">
+                            <button onclick="uploadMasterSheet()" id="master-upload-btn" class="bg-purple-600 text-white font-black py-2 px-4 rounded-lg hover:bg-purple-700 transition shadow-md text-sm">Initialize</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="master-results" class="hidden"></div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+                    <div class="p-5 border-b bg-gray-50/80 flex justify-between items-center shrink-0">
+                         <div>
+                            <h2 class="text-lg font-black text-gray-800">2. Database Editor</h2>
+                            <p class="text-xs text-gray-500 font-medium mt-0.5">Add new items directly or safely edit Details, MOQ, and Balances.</p>
+                         </div>
+                         <button onclick="addNewMasterRow()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-black shadow-md transition transform hover:-translate-y-0.5">+ Add New Item</button>
+                    </div>
+                    
+                    <div class="flex border-b border-gray-200 bg-gray-50 shrink-0">
+                        <button onclick="loadMasterEditor('CU')" id="edit-tab-CU" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-blue-600 bg-white border-b-2 border-blue-600">Copper (CU)</button>
+                        <button onclick="loadMasterEditor('Aluminium')" id="edit-tab-Aluminium" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 border-b-2 border-transparent transition">Aluminium</button>
+                        <button onclick="loadMasterEditor('Brass')" id="edit-tab-Brass" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 border-b-2 border-transparent transition">Brass</button>
+                    </div>
+
+                    <div class="overflow-auto scroller p-5 bg-slate-50 relative max-h-[800px]">
+                        <table class="w-full text-left border-collapse bg-white shadow-sm border border-gray-200 rounded-xl overflow-hidden min-w-max relative">
+                            <thead class="bg-gray-100 sticky top-0 shadow-sm z-20">
+                                <tr id="edit-table-head" class="text-gray-600 text-xs uppercase tracking-wider border-b border-gray-200"></tr>
+                            </thead>
+                            <tbody id="edit-table-body" class="divide-y divide-gray-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 
     <script>
-        // GLOBALS
         let currentViewTable = 'CU';
         let currentReportMat = 'CU';
         let stockChartInstance = null; 
@@ -363,20 +435,25 @@
         let currentEditMat = 'CU';
         let masterDataCache = [];
         
+        let modalHistoryData = [];
+        
         const MASTER_COLS = {
             'CU': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
             'Aluminium': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
             'Brass': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance']
         };
 
-        const today = new Date().toISOString().split('T')[0];
-        const dateInput = document.getElementById('action-date');
-        dateInput.value = today;
-        dateInput.max = today;  
-        document.getElementById('report-month').value = today.substring(0, 7);
+        const todayStr = new Date().toISOString().split('T')[0];
+        const firstDayStr = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+        
+        document.getElementById('action-date').value = todayStr;
+        document.getElementById('action-date').max = todayStr;  
+        
+        document.getElementById('report-start-date').value = firstDayStr;
+        document.getElementById('report-end-date').value = todayStr;
 
         // ==========================================
-        // UI LOADER FUNCTIONS
+        // UI & FORMATTING HELPERS
         // ==========================================
         function showLoader(title = "Processing...", subtitle = "Please wait a moment") {
             document.getElementById('loader-title').innerText = title;
@@ -388,6 +465,13 @@
         function hideLoader() {
             document.getElementById('global-loader').classList.add('hidden');
             document.getElementById('global-loader').classList.remove('flex');
+        }
+
+        function formatPrecision(val) {
+            if (val === null || val === undefined || val === '') return '-';
+            let num = parseFloat(val);
+            if (isNaN(num)) return val;
+            return parseFloat(num.toFixed(3)).toString();
         }
 
         async function unlockMaster() {
@@ -415,55 +499,6 @@
             finally { hideLoader(); }
         }
 
-        function exportHistoryExcel() {
-            let csv = "Action Date,Entry Date,Flow,Document No,Material,Details,Quantity\n";
-            const tableRows = document.querySelectorAll('#full-history-body tr');
-            
-            // Stop if empty
-            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) { 
-                alert("No data to export"); return; 
-            }
-            
-            // Loop through the table and grab the currently filtered data
-            tableRows.forEach(tr => {
-                const cols = tr.querySelectorAll('td');
-                const actionDate = cols[0].innerText.trim().replace(/\n/g, ' ');
-                const entryDate = cols[1].innerText.trim().replace(/\n/g, ' ');
-                const flow = cols[2].innerText.trim();
-                const doc = cols[3].innerText.trim();
-                const mat = cols[4].innerText.trim();
-                const desc = cols[5].innerText.trim();
-                const qty = cols[6].innerText.trim();
-                csv += `"${actionDate}","${entryDate}","${flow}","${doc}","${mat}","${desc}","${qty}"\n`;
-            });
-            
-            // Download as CSV (Opens in Excel)
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a'); 
-            a.href = url; 
-            a.download = `Transaction_History_${new Date().toISOString().split('T')[0]}.csv`; 
-            a.click();
-        }
-
-        function exportHistoryPDF() {
-            const { jsPDF } = window.jspdf; 
-            const doc = new jsPDF('l'); // 'l' for landscape mode so it fits
-            doc.text(`Transaction History (${new Date().toLocaleDateString()})`, 14, 15);
-            
-            // Grab the history table HTML element
-            const table = document.getElementById('full-history-body').parentElement;
-            
-            doc.autoTable({ 
-                html: table, 
-                startY: 20, 
-                theme: 'striped', 
-                headStyles: { fillColor: [107, 33, 168] }, // Purple header
-                styles: { fontSize: 8 } 
-            });
-            doc.save(`Transaction_History_${new Date().toISOString().split('T')[0]}.pdf`);
-        }
-
         function setModeUI(mode) {
             transactionMode = mode;
             const btnOut = document.getElementById('mode-out'), btnIn = document.getElementById('mode-in'), submitBtn = document.getElementById('submit-btn');
@@ -485,16 +520,45 @@
         }
 
         function exportExcel() { window.location.href = `/api/export/${currentViewTable}/excel`; }
-        function exportMonthlyExcel() {
-            const monthVal = document.getElementById('report-month').value;
-            const [year, month] = monthVal.split('-');
-            window.location.href = `/api/export/monthly/excel?year=${year}&month=${month}`;
-        }
+        
         function exportPDF() {
             const { jsPDF } = window.jspdf; const doc = new jsPDF(); const date = new Date().toLocaleDateString();
             doc.text(`GEF ${currentViewTable} Inventory Status (${date})`, 14, 15);
             doc.autoTable({ html: '#inventory-table', startY: 20, theme: 'striped', headStyles: { fillColor: [37, 99, 235] }, styles: { fontSize: 9 } });
             doc.save(`${currentViewTable}_Inventory_${date}.pdf`);
+        }
+
+        // HISTORY EXPORT
+        function exportHistoryExcel() {
+            let csv = "Action Date,Entry Date,Flow,Document No,Material,Hardness,Width,Thickness,Radius,Quantity\n";
+            const tableRows = document.querySelectorAll('#full-history-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) { alert("No data to export"); return; }
+            tableRows.forEach(tr => {
+                const cols = tr.querySelectorAll('td');
+                const actionDate = cols[0].innerText.trim().replace(/\n/g, ' ');
+                const entryDate = cols[1].innerText.trim().replace(/\n/g, ' ');
+                const flow = cols[2].innerText.trim();
+                const doc = cols[3].innerText.trim();
+                const mat = cols[4].innerText.trim();
+                const hard = cols[5].innerText.trim();
+                const w = cols[6].innerText.trim();
+                const t = cols[7].innerText.trim();
+                const rad = cols[8].innerText.trim();
+                const qty = cols[9].innerText.trim();
+                csv += `"${actionDate}","${entryDate}","${flow}","${doc}","${mat}","${hard}","${w}","${t}","${rad}","${qty}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a'); 
+            a.href = url; a.download = `Transaction_History_${new Date().toISOString().split('T')[0]}.csv`; a.click();
+        }
+
+        function exportHistoryPDF() {
+            const { jsPDF } = window.jspdf; const doc = new jsPDF('l'); 
+            doc.text(`Transaction History (${new Date().toLocaleDateString()})`, 14, 15);
+            const table = document.getElementById('full-history-body').parentElement;
+            doc.autoTable({ html: table, startY: 20, theme: 'striped', headStyles: { fillColor: [107, 33, 168] }, styles: { fontSize: 8 } });
+            doc.save(`Transaction_History_${new Date().toISOString().split('T')[0]}.pdf`);
         }
 
         function switchView(viewId) {
@@ -529,8 +593,12 @@
             const mat = document.getElementById('use-material').value;
             if (mat === 'Brass') { 
                 document.getElementById('label-width').innerText = 'Width / Dia';
+                document.getElementById('use-radius').value = 'NA'; // Auto-selects NA for Brass
             } else { 
                 document.getElementById('label-width').innerText = 'Width';
+                if (document.getElementById('use-radius').value === 'NA') {
+                    document.getElementById('use-radius').value = 'CR'; 
+                }
             }
             if (triggerLoad) loadTable(mat);
         }
@@ -618,13 +686,13 @@
                     for (let otherK in colFilters) {
                         if (otherK === k) continue; 
                         let expected = colFilters[otherK];
-                        let actual = (row[otherK] === null || row[otherK] === '') ? '-' : String(row[otherK]).trim().toUpperCase();
+                        let actual = (row[otherK] === null || row[otherK] === '') ? 'NA' : String(row[otherK]).trim().toUpperCase();
                         if (actual !== expected) return false;
                     }
                     return true;
                 });
 
-                const uniqueVals = [...new Set(validRowsForK.map(r => r[k]))].map(v => (v === null || v === '') ? '-' : String(v).trim().toUpperCase());
+                const uniqueVals = [...new Set(validRowsForK.map(r => (r[k] === null || r[k] === '') ? 'NA' : String(r[k]).trim().toUpperCase()))];
                 const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
                 
                 const selectEl = document.getElementById(`filter-col-${k}`);
@@ -633,7 +701,8 @@
                     let optionsHtml = '<option value="">All</option>';
                     distinctVals.forEach(v => {
                         const selected = (v === currentVal) ? 'selected' : '';
-                        optionsHtml += `<option value="${v}" ${selected}>${v}</option>`;
+                        const cleanV = (k === 'width' || k === 'thickness') ? formatPrecision(v) : v;
+                        optionsHtml += `<option value="${v}" ${selected}>${cleanV}</option>`;
                     });
                     selectEl.innerHTML = optionsHtml;
                     
@@ -656,7 +725,7 @@
                 for (let k in colFilters) {
                     let expected = colFilters[k];
                     if (!expected) continue;
-                    let actual = (row[k] === null || row[k] === '') ? '-' : String(row[k]).trim().toUpperCase();
+                    let actual = (row[k] === null || row[k] === '') ? 'NA' : String(row[k]).trim().toUpperCase(); 
                     if (actual !== expected) return false;
                 }
 
@@ -720,7 +789,12 @@
                 }
 
                 rowKeys.forEach(k => {
-                    let val = row[k] === null || row[k] === "" ? '-' : row[k];
+                    let val = row[k];
+                    if (['width', 'thickness', 'moq', 'reorder_level', 'balance'].includes(k)) {
+                        val = formatPrecision(val);
+                    } else {
+                        val = (val === null || val === "") ? 'NA' : val;
+                    }
                     
                     if (k === 'balance') {
                         let textClass = 'text-gray-800';
@@ -756,60 +830,155 @@
         }
 
         // ==========================================
-        // INDIVIDUAL ITEM HISTORY MODAL LOGIC
+        // INDIVIDUAL ITEM HISTORY MODAL LOGIC 
         // ==========================================
         function viewItemHistory(rowStr) {
             const row = JSON.parse(decodeURIComponent(rowStr));
-            const mat = currentViewTable;
+            openReportHistory(row.hardness || row.Hardness, row.width || row.Width, row.thickness || row.Thickness, row.radius || row.Radius, '', '', '');
+        }
 
-            const formatNum = (val) => {
-                if (val === null || val === "" || val === undefined || val === '-') return "0.0";
-                let num = parseFloat(val);
-                if (isNaN(num)) return "0.0";
-                return Number.isInteger(num) ? num.toFixed(1) : num.toString();
-            };
-            
-            const formatText = (val) => (val === null || val === undefined || val === '-') ? "" : String(val).trim().toUpperCase();
+        function openReportHistory(h, w, t, r, startDate, endDate, flow) {
+            currentViewTable = currentReportMat;
+            const formatText = (val) => (val === null || val === undefined || val === '-') ? "NA" : String(val).trim().toUpperCase();
 
-            let desc = `Hard:${formatText(row.hardness) || 'REGULAR'} | W:${formatNum(row.width)} T:${formatNum(row.thickness)} Rad:${formatText(row.radius)}`;
-            let titleDesc = `${mat} | Hard:${row.hardness || 'REGULAR'} | W:${row.width || '-'} T:${row.thickness || '-'} Rad:${row.radius || '-'}`;
-
+            let titleDesc = `${currentViewTable} | Hard:${h || 'REGULAR'} | W:${formatPrecision(w)} T:${formatPrecision(t)} Rad:${r || 'NA'}`;
             document.getElementById('modal-stock-title').innerText = titleDesc;
+            
+            let matData = currentTableData.find(x => formatText(x.hardness)==formatText(h) && formatPrecision(x.width)==formatPrecision(w) && formatPrecision(x.thickness)==formatPrecision(t) && formatText(x.radius)==formatText(r));
+            let currentBal = matData ? formatPrecision(matData.balance) : '-';
+            document.getElementById('modal-stock-balance').innerText = `Current Available Balance: ${currentBal} kg`;
 
-            let itemHistory = fullHistoryData.filter(h => h.material === mat && h.desc === desc);
+            modalHistoryData = fullHistoryData.filter(hist => {
+                if (hist.material !== currentViewTable) return false;
+                
+                let h_hard = "REGULAR", h_w = "-", h_t = "-", h_rad = "NA";
+                if (hist.desc) {
+                    const hMatch = hist.desc.match(/Hard:([^ |]+)/);
+                    const wMatch = hist.desc.match(/W:([^ |]+)/);
+                    const tMatch = hist.desc.match(/T:([^ |]+)/);
+                    const rMatch = hist.desc.match(/Rad:([^ |]+)/);
+                    if(hMatch) h_hard = hMatch[1];
+                    if(wMatch) h_w = formatPrecision(wMatch[1]);
+                    if(tMatch) h_t = formatPrecision(tMatch[1]);
+                    if(rMatch) h_rad = rMatch[1];
+                }
+                
+                const row_hard = formatText(h) || 'REGULAR';
+                const row_w = formatPrecision(w);
+                const row_t = formatPrecision(t);
+                const row_rad = formatText(r) || 'NA';
+                
+                return h_hard === row_hard && h_w === row_w && h_t === row_t && h_rad === row_rad;
+            });
+
+            document.getElementById('modal-start-date').value = startDate || '';
+            document.getElementById('modal-end-date').value = endDate || '';
+            document.getElementById('modal-flow-type').value = flow || '';
+
+            applyModalFilters();
+            document.getElementById('stock-history-modal').classList.remove('hidden');
+        }
+
+        function applyModalFilters() {
+            const startDate = document.getElementById('modal-start-date').value;
+            const endDate = document.getElementById('modal-end-date').value;
+            const flowType = document.getElementById('modal-flow-type').value;
+
+            let filtered = modalHistoryData.filter(item => {
+                if (startDate && item.date < startDate) return false;
+                if (endDate && item.date > endDate) return false;
+                if (flowType && item.type !== flowType) return false;
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                const getActionMs = (dateStr, timeStr) => {
+                    if (!dateStr) return 0;
+                    const cleanTime = (!timeStr || timeStr === '-') ? '00:00:00' : timeStr;
+                    const d = new Date(`${dateStr}T${cleanTime}`);
+                    return isNaN(d.getTime()) ? 0 : d.getTime();
+                };
+                const getEntryMs = (entryStr, fallbackDate, fallbackTime) => {
+                    if (entryStr && String(entryStr).includes('-')) {
+                        const d = new Date(String(entryStr).replace(' ', 'T'));
+                        if (!isNaN(d.getTime())) return d.getTime();
+                    }
+                    return getActionMs(fallbackDate, fallbackTime);
+                };
+                return getEntryMs(b.entry_timestamp, b.date, b.time) - getEntryMs(a.entry_timestamp, a.date, a.time);
+            });
+
+            renderModalHistoryTable(filtered);
+        }
+
+        function renderModalHistoryTable(historyArray) {
             const tbody = document.getElementById('modal-history-body');
             tbody.innerHTML = '';
 
-            if(itemHistory.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-gray-400 font-medium">No recent transactions found for this specific item.</td></tr>`;
+            if(historyArray.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 font-medium">No transactions found matching your filters.</td></tr>`;
             } else {
-                itemHistory.forEach(h => {
-                    const isOut = h.type === 'OUT';
+                historyArray.forEach(item => {
+                    const isOut = item.type === 'OUT';
                     const colorClass = isOut ? 'text-red-600' : 'text-green-600';
                     const sign = isOut ? '-' : '+';
                     const badge = isOut
-                        ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-xs font-black shadow-sm">OUT</span>'
-                        : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-xs font-black shadow-sm">IN</span>';
+                        ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>'
+                        : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
                     
-                    const docHtml = (h.document_no && h.document_no !== '-') 
-                        ? `<div class="font-mono text-gray-500 font-bold text-xs">#${h.document_no}</div>` 
+                    const docHtml = (item.document_no && item.document_no !== '-') 
+                        ? `<div class="font-mono text-gray-500 font-bold text-xs">#${item.document_no}</div>` 
                         : `<span class="text-gray-300">-</span>`;
+
+                    let entryDateHtml = `<span class="text-gray-300">-</span>`;
+                    if (item.entry_timestamp && String(item.entry_timestamp).includes('-')) {
+                        const parts = String(item.entry_timestamp).split(' ');
+                        entryDateHtml = `<div class="font-mono text-purple-700 font-bold">${parts[0]}</div><div class="font-mono text-purple-400 text-[10px]">${parts[1] || ''}</div>`;
+                    }
 
                     tbody.innerHTML += `
                         <tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50">
-                            <td class="px-6 py-3 text-sm">
-                                <div class="font-mono text-gray-600">${h.date}</div>
-                                <div class="font-mono text-gray-400 text-xs">${h.time || ''}</div>
-                            </td>
+                            <td class="px-6 py-3 text-sm font-mono text-gray-500 font-bold">${item.date}</td>
+                            <td class="px-6 py-3 text-sm bg-purple-50/30">${entryDateHtml}</td>
                             <td class="px-6 py-3 text-center">${badge}</td>
                             <td class="px-6 py-3">${docHtml}</td>
-                            <td class="px-6 py-3 font-black ${colorClass} text-right text-sm">${sign} ${h.qty} kg</td>
+                            <td class="px-6 py-3 font-black ${colorClass} text-right text-sm">${sign} ${formatPrecision(item.qty)} kg</td>
                         </tr>
                     `;
                 });
             }
+        }
 
-            document.getElementById('stock-history-modal').classList.remove('hidden');
+        function exportModalExcel() {
+            let csv = "Action Date,Entry Date,Flow,Document No,Quantity\n";
+            const tableRows = document.querySelectorAll('#modal-history-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) { alert("No data to export"); return; }
+            
+            tableRows.forEach(tr => {
+                const cols = tr.querySelectorAll('td');
+                if (cols.length < 5) return;
+                const actionDate = cols[0].innerText.trim().replace(/\n/g, ' ');
+                const entryDate = cols[1].innerText.trim().replace(/\n/g, ' ');
+                const flow = cols[2].innerText.trim();
+                const doc = cols[3].innerText.trim();
+                const qty = cols[4].innerText.trim();
+                csv += `"${actionDate}","${entryDate}","${flow}","${doc}","${qty}"\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a'); 
+            a.href = url; 
+            a.download = `Item_Ledger_${new Date().toISOString().split('T')[0]}.csv`; 
+            a.click();
+        }
+
+        function exportModalPDF() {
+            const { jsPDF } = window.jspdf; const doc = new jsPDF(); 
+            const title = document.getElementById('modal-stock-title').innerText;
+            doc.text(`Item Ledger: ${title}`, 14, 15);
+            doc.autoTable({ html: '#modal-history-body', startY: 20, theme: 'striped', headStyles: { fillColor: [37, 99, 235] }, styles: { fontSize: 9 } });
+            doc.save(`Item_Ledger_${new Date().toISOString().split('T')[0]}.pdf`);
         }
 
         function closeStockHistoryModal() {
@@ -867,7 +1036,7 @@
             fullHistoryBody.innerHTML = '';
             
             if(historyArray.length === 0) {
-                fullHistoryBody.innerHTML = '<tr><td colspan=\"7\" class=\"px-6 py-8 text-center text-gray-400 font-medium\">No transactions found matching your filters.</td></tr>';
+                fullHistoryBody.innerHTML = '<tr><td colspan=\"10\" class=\"px-6 py-8 text-center text-gray-400 font-medium\">No transactions found matching your filters.</td></tr>';
             } else {
                 historyArray.forEach(item => {
                     const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
@@ -877,22 +1046,36 @@
                         ? `<div class="text-[11px] text-blue-600 font-bold whitespace-nowrap">#${item.document_no}</div>` 
                         : `<span class="text-gray-300">-</span>`;
 
-                    // CLEANLY RENDER THE BACKFILLED ENTRY DATE 
                     let entryDateHtml = `<span class="text-gray-300">-</span>`;
                     if (item.entry_timestamp && String(item.entry_timestamp).includes('-')) {
                         const parts = String(item.entry_timestamp).split(' ');
                         entryDateHtml = `<div class="font-mono text-purple-700 font-bold">${parts[0]}</div><div class="font-mono text-purple-400 text-xs">${parts[1] || ''}</div>`;
                     }
 
+                    let h_hard = "-", h_w = "-", h_t = "-", h_rad = "-";
+                    if (item.desc) {
+                        const hMatch = item.desc.match(/Hard:([^ |]+)/);
+                        const wMatch = item.desc.match(/W:([^ |]+)/);
+                        const tMatch = item.desc.match(/T:([^ |]+)/);
+                        const rMatch = item.desc.match(/Rad:([^ |]+)/);
+                        if(hMatch) h_hard = hMatch[1];
+                        if(wMatch) h_w = formatPrecision(wMatch[1]);
+                        if(tMatch) h_t = formatPrecision(tMatch[1]);
+                        if(rMatch) h_rad = rMatch[1];
+                    }
+
                     fullHistoryBody.innerHTML += `
                     <tr class="hover:bg-blue-50/50 transition-colors">
-                        <td class="px-5 py-4 text-sm text-gray-500 font-mono">${item.date} </td>
+                        <td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date}</td>
                         <td class="px-5 py-4 text-sm bg-purple-50/30">${entryDateHtml}</td>
                         <td class="px-5 py-4">${badge}</td>
                         <td class="px-5 py-4">${docHtml}</td>
                         <td class="px-5 py-4 text-sm font-black text-gray-800">${item.material}</td>
-                        <td class="px-5 py-4 text-sm font-medium text-gray-600">${item.desc}</td>
-                        <td class="px-5 py-4 text-sm font-black ${colorClass} text-right">${sign} ${item.qty} kg</td>
+                        <td class="px-5 py-4 text-sm font-medium text-gray-800">${h_hard}</td>
+                        <td class="px-5 py-4 text-sm font-mono text-gray-600">${h_w}</td>
+                        <td class="px-5 py-4 text-sm font-mono text-gray-600">${h_t}</td>
+                        <td class="px-5 py-4 text-sm font-medium text-gray-800">${h_rad}</td>
+                        <td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)} kg</td>
                     </tr>`;
                 });
             }
@@ -902,13 +1085,12 @@
             showLoader("Loading Dashboard...", "Fetching latest inventory counts");
             try {
                 const sumRes = await fetch('/api/summary'); const summary = await sumRes.json();
-                document.getElementById('sum-cu').innerText = summary.CU + ' kg'; document.getElementById('sum-al').innerText = summary.Aluminium + ' kg'; document.getElementById('sum-br').innerText = summary.Brass + ' kg';
+                document.getElementById('sum-cu').innerText = formatPrecision(summary.CU) + ' kg'; document.getElementById('sum-al').innerText = formatPrecision(summary.Aluminium) + ' kg'; document.getElementById('sum-br').innerText = formatPrecision(summary.Brass) + ' kg';
                 renderChart(summary);
 
                 const histRes = await fetch('/api/history'); 
                 fullHistoryData = await histRes.json(); 
                 
-                // SORT RAW DATA BY ENTRY TIMESTAMP SO "RECENT FLOW" IS TRULY RECENT
                 fullHistoryData.sort((a, b) => {
                     const getActionMs = (dateStr, timeStr) => {
                         if (!dateStr) return 0;
@@ -938,7 +1120,13 @@
                         
                         const docHtml = (item.document_no && item.document_no !== '-') ? `<span class="text-[10px] text-blue-600 font-bold ml-2">#${item.document_no}</span>` : '';
 
-                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${item.desc}</div><div class="font-black ${colorClass}">${sign} ${item.qty} kg</div></div>`;
+                        let cleanDesc = item.desc;
+                        const wMatch = item.desc.match(/W:([^ |]+)/);
+                        const tMatch = item.desc.match(/T:([^ |]+)/);
+                        if (wMatch) cleanDesc = cleanDesc.replace(`W:${wMatch[1]}`, `W:${formatPrecision(wMatch[1])}`);
+                        if (tMatch) cleanDesc = cleanDesc.replace(`T:${tMatch[1]}`, `T:${formatPrecision(tMatch[1])}`);
+
+                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${cleanDesc}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)} kg</div></div>`;
                     });
                 }
                 
@@ -969,18 +1157,84 @@
             } catch (err) { console.error("Table failed to load:", err); }
         }
 
+        // ==========================================
+        // MONTHLY REPORT NEW 4 COLUMN ENGINE & EXPORTS
+        // ==========================================
         async function loadMonthlyReport() {
-            const monthVal = document.getElementById('report-month').value;
-            if (!monthVal) return;
-            const [year, month] = monthVal.split('-');
+            const start = document.getElementById('report-start-date').value;
+            const end = document.getElementById('report-end-date').value;
+            if (!start || !end) return;
             
             showLoader("Computing Ledger...", "Calculating daily inbound & outbound flows");
             try { 
-                const res = await fetch(`/api/report/monthly?year=${year}&month=${month}`); 
+                const res = await fetch(`/api/report/monthly?start_date=${start}&end_date=${end}`); 
                 fullReportData = await res.json(); 
                 loadReportTable(currentReportMat); 
             } catch(err) { console.error("Failed to load monthly report", err); }
             finally { hideLoader(); }
+        }
+
+        function exportMonthlyExcel() {
+            const tableRows = document.querySelectorAll('#report-table-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) { alert("No data to export"); return; }
+
+            let csv = "Hardness,Width,Thickness,Radius,";
+            if (!fullReportData || !fullReportData.dates) return;
+            fullReportData.dates.forEach(d => { csv += `"${d} IN","${d} OUT",`; });
+            csv += "Total Balance\n";
+
+            tableRows.forEach(tr => {
+                const cols = tr.querySelectorAll('td');
+                if (cols.length < 5) return;
+                let rowArray = [];
+                cols.forEach(col => {
+                    let text = col.innerText.trim();
+                    if (text === '-') text = '';
+                    rowArray.push(`"${text}"`);
+                });
+                csv += rowArray.join(',') + "\n";
+            });
+
+            const start = document.getElementById('report-start-date').value;
+            const end = document.getElementById('report-end-date').value;
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a'); 
+            a.href = url; a.download = `Filtered_Ledger_${start}_to_${end}_${currentReportMat}.csv`; a.click();
+        }
+
+        function exportMonthlyPDF() {
+            const tableRows = document.querySelectorAll('#report-table-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) { alert("No data to export"); return; }
+
+            const { jsPDF } = window.jspdf; 
+            // A3 Landscape because tables with custom dates get extremely wide!
+            const doc = new jsPDF('l', 'pt', 'a3'); 
+            const start = document.getElementById('report-start-date').value;
+            const end = document.getElementById('report-end-date').value;
+            
+            doc.text(`Filtered Ledger Report (${start} to ${end}) - ${currentReportMat}`, 14, 20);
+            
+            const table = document.getElementById('report-table-body').parentElement;
+            doc.autoTable({ 
+                html: table, 
+                startY: 25, 
+                theme: 'striped', 
+                headStyles: { fillColor: [37, 99, 235] }, 
+                styles: { fontSize: 6, cellPadding: 2, overflow: 'linebreak' },
+                columnStyles: { 0: { cellWidth: 'auto' } }
+            });
+            doc.save(`Ledger_Report_${currentReportMat}_${start}_to_${end}.pdf`);
+        }
+
+        function clearReportFilters() {
+            if (fullReportData && fullReportData.sheets[currentReportMat]) {
+                ['Hardness', 'Width', 'Thickness', 'Radius'].forEach(k => {
+                    const el = document.getElementById(`rep-filter-col-${k}`);
+                    if (el) el.value = '';
+                });
+            }
+            applyReportFilters();
         }
 
         function loadReportTable(mat) {
@@ -989,34 +1243,110 @@
             const activeTab = document.getElementById('rep-tab-' + mat); if (activeTab) activeTab.classList.add('bg-white', 'text-blue-600', 'border-b-2', 'border-blue-600');
             if (!fullReportData || !fullReportData.sheets[mat]) return;
 
-            const data = fullReportData.sheets[mat], dates = fullReportData.dates;
-            const thead = document.getElementById('report-table-head'), tbody = document.getElementById('report-table-body');
-            thead.innerHTML = ''; tbody.innerHTML = '';
+            const data = fullReportData.sheets[currentReportMat];
+            const dates = fullReportData.dates;
+            const thead = document.getElementById('report-table-head');
+            
+            let trTop = '<tr class="bg-gray-100 border-b border-gray-300 shadow-sm">';
+            let trBottom = '<tr class="bg-gray-50 border-b border-gray-300 shadow-sm">';
+            
+            const filterKeys = ['Hardness', 'Width', 'Thickness', 'Radius'];
+            filterKeys.forEach(k => {
+                const uniqueVals = [...new Set(data.map(r => (r[k] === null || r[k] === '') ? 'NA' : String(r[k]).trim().toUpperCase()))];
+                const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
+                
+                let optionsHtml = '<option value="">All</option>';
+                distinctVals.forEach(v => {
+                    const cleanV = (k === 'Width' || k === 'Thickness') ? formatPrecision(v) : v;
+                    optionsHtml += `<option value="${v}">${cleanV}</option>`;
+                });
 
-            if(data.length === 0) { tbody.innerHTML = '<tr><td class="p-8 text-center text-gray-400 font-medium">No data found.</td></tr>'; return; }
-
-            let trTop = '<tr class="bg-gray-100 border-b border-gray-300">', trBottom = '<tr class="bg-gray-50 border-b border-gray-300 shadow-sm">';
-            trTop += `<th rowspan="2" class="px-5 py-4 bg-gray-100 border-r border-gray-300 z-30 min-w-[250px] uppercase text-xs text-gray-500">Material Details</th>`;
-            dates.forEach(d => {
-                trTop += `<th colspan="2" class="px-4 py-2 border-r border-gray-300 text-center font-bold text-xs uppercase text-gray-600">${d}</th>`;
-                trBottom += `<th class="px-2 py-2 text-center text-xs text-green-700 bg-green-50/50 border-r border-gray-200">Inward</th>`;
-                trBottom += `<th class="px-2 py-2 text-center text-xs text-red-700 bg-red-50/50 border-r border-gray-300">Outward</th>`;
+                trTop += `<th rowspan="2" class="px-4 py-3 align-top min-w-[100px] border-r border-gray-300 bg-gray-100">
+                            <div class="flex flex-col gap-1.5">
+                                <span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">${k}</span>
+                                <select id="rep-filter-col-${k}" onchange="applyReportFilters()" class="w-full text-[10px] font-bold text-blue-700 bg-white border border-blue-200 rounded px-1.5 py-1 shadow-sm cursor-pointer outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                          </th>`;
             });
-            trTop += `<th rowspan="2" class="px-5 py-4 bg-blue-50 text-blue-800 border-l border-blue-200 z-30 uppercase text-xs text-center">Total Balance</th>`;
-            trTop += '</tr>'; trBottom += '</tr>'; thead.innerHTML = trTop + trBottom;
 
-            data.forEach(row => {
-                let tr = '<tr class="hover:bg-blue-50/50 transition-colors">';
-                tr += `<td class="px-5 py-3 font-bold text-xs bg-white border-r border-gray-300 z-10 whitespace-nowrap">${row['Material Name']}</td>`;
+            dates.forEach(d => {
+                trTop += `<th colspan="2" class="px-4 py-2 border-r border-gray-300 text-center font-bold text-xs uppercase text-gray-600 bg-gray-100">${d}</th>`;
+                trBottom += `<th class="px-2 py-2 text-center text-[10px] font-black text-green-700 bg-green-50 border-r border-gray-200">IN</th>`;
+                trBottom += `<th class="px-2 py-2 text-center text-[10px] font-black text-red-700 bg-red-50 border-r border-gray-300">OUT</th>`;
+            });
+            trTop += `<th rowspan="2" class="px-5 py-4 bg-blue-50 text-blue-800 border-l border-blue-200 uppercase text-xs text-center">Total Balance</th>`;
+            trTop += '</tr>'; trBottom += '</tr>'; 
+            
+            thead.innerHTML = trTop + trBottom;
+
+            applyReportFilters(); 
+        }
+
+        function applyReportFilters() {
+            const data = fullReportData.sheets[currentReportMat];
+            const dates = fullReportData.dates;
+            const tbody = document.getElementById('report-table-body');
+            tbody.innerHTML = '';
+
+            const filterKeys = ['Hardness', 'Width', 'Thickness', 'Radius'];
+            let colFilters = {};
+            
+            filterKeys.forEach(k => {
+                const el = document.getElementById(`rep-filter-col-${k}`);
+                if (el && el.value) { colFilters[k] = el.value; }
+            });
+
+            const filteredData = data.filter(row => {
+                for (let k in colFilters) {
+                    let expected = colFilters[k];
+                    if (!expected) continue;
+                    let actual = (row[k] === null || row[k] === '') ? 'NA' : String(row[k]).trim().toUpperCase(); 
+                    if (actual !== expected) return false;
+                }
+                return true;
+            });
+
+            if(filteredData.length === 0) { 
+                tbody.innerHTML = `<tr><td colspan="${4 + (dates.length*2) + 1}" class="p-8 text-center text-gray-400 font-medium">No data found.</td></tr>`; 
+                return; 
+            }
+
+            filteredData.forEach(row => {
+                let tr = `<tr class="hover:bg-blue-50/50 transition-colors">`;
+                
+                tr += `<td class="px-4 py-3 font-bold text-xs bg-white border-r border-gray-200 whitespace-nowrap text-blue-600 hover:underline cursor-pointer" onclick="filterReportToItem('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}')" title="Click to filter to this item">${row['Hardness']}</td>`;
+                tr += `<td class="px-4 py-3 font-mono text-xs bg-white border-r border-gray-200 whitespace-nowrap">${formatPrecision(row['Width'])}</td>`;
+                tr += `<td class="px-4 py-3 font-mono text-xs bg-white border-r border-gray-200 whitespace-nowrap">${formatPrecision(row['Thickness'])}</td>`;
+                tr += `<td class="px-4 py-3 font-bold text-xs bg-white border-r border-gray-300 whitespace-nowrap">${row['Radius']}</td>`;
+
                 dates.forEach(d => {
-                    let inVal = row[`${d}_IN`], outVal = row[`${d}_OUT`];
+                    let inVal = row[`${d}_IN`] ? formatPrecision(row[`${d}_IN`]) : '';
+                    let outVal = row[`${d}_OUT`] ? formatPrecision(row[`${d}_OUT`]) : '';
                     let inClass = inVal ? 'text-green-700 font-black bg-green-50' : 'text-gray-300';
                     let outClass = outVal ? 'text-red-700 font-black bg-red-50' : 'text-gray-300';
-                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass}">${inVal || '-'}</td><td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass}">${outVal || '-'}</td>`;
+                    
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass} ${inVal ? 'cursor-pointer hover:bg-green-100 hover:underline' : ''}" onclick="openReportHistory('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'IN')" title="View inward history for this day">${inVal || '-'}</td>`;
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass} ${outVal ? 'cursor-pointer hover:bg-red-100 hover:underline' : ''}" onclick="openReportHistory('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'OUT')" title="View outward history for this day">${outVal || '-'}</td>`;
                 });
-                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 z-10 text-center">${row['Total Bal']}</td></tr>`;
+                
+                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 z-10 text-center cursor-pointer hover:bg-blue-100 hover:underline" onclick="openReportHistory('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '', '', '')" title="Click to view full history">${formatPrecision(row['Total Bal'])}</td></tr>`;
                 tbody.innerHTML += tr;
             });
+        }
+
+        function filterReportToItem(h, w, t, r) {
+            const getVal = (val) => (val === null || val === 'undefined' || val === '' || val === 'null') ? 'NA' : String(val).trim().toUpperCase();
+            const hFilter = document.getElementById('rep-filter-col-Hardness');
+            const wFilter = document.getElementById('rep-filter-col-Width');
+            const tFilter = document.getElementById('rep-filter-col-Thickness');
+            const rFilter = document.getElementById('rep-filter-col-Radius');
+            if (hFilter) hFilter.value = getVal(h);
+            if (wFilter) wFilter.value = getVal(w);
+            if (tFilter) tFilter.value = getVal(t);
+            if (rFilter) rFilter.value = getVal(r);
+            applyReportFilters();
         }
 
         async function submitTransaction(e) {
@@ -1098,7 +1428,7 @@
                 if (res.ok) {
                     let html = `<div class="p-5 bg-green-50 border border-green-200 rounded-xl text-green-800 font-bold shadow-sm">Successfully processed ${result.processed} items!</div>`;
                     if (result.errors && result.errors.length > 0) {
-                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 shadow-sm max-h-60 overflow-y-auto scroller"><p class="font-black mb-2">Warnings/Errors:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
+                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 shadow-sm max-h-60 overflow-y-auto sc scroller"><p class="font-black mb-2">Warnings/Errors:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
                         result.errors.forEach(err => html += `<li>${err}</li>`);
                         html += `</ul></div>`;
                     }
@@ -1195,18 +1525,19 @@
             if (isEdit) {
                 MASTER_COLS[mat].forEach(c => {
                     const val = (row[c] !== null && row[c] !== undefined) ? row[c] : '';
-                    
+                    const cleanVal = (['width', 'thickness', 'moq', 'reorder_level', 'balance'].includes(c) && val !== '') ? formatPrecision(val) : val;
+
                     if (['document_no', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'].includes(c)) {
                         let inputType = ['moq', 'balance', 'reorder_level'].includes(c) ? 'type="number" step="0.01"' : 'type="text"';
                         const minAttr = (c === 'balance') ? 'min="0"' : '';
-                        html += `<td class="px-2 py-2"><input ${inputType} ${minAttr} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-bold text-blue-900" id="input-${row.id}-${c}" value="${val}"></td>`;
+                        html += `<td class="px-2 py-2"><input ${inputType} ${minAttr} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-bold text-blue-900" id="input-${row.id}-${c}" value="${cleanVal}"></td>`;
                     } else if (isNew) {
                         let inputType = ['width', 'thickness'].includes(c) ? 'type="number" step="0.01"' : 'type="text"';
-                        html += `<td class="px-2 py-2"><input ${inputType} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-medium" id="input-${row.id}-${c}" value="${val}"></td>`;
+                        html += `<td class="px-2 py-2"><input ${inputType} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-medium" id="input-${row.id}-${c}" value="${cleanVal}"></td>`;
                     } else {
                         html += `<td class="px-2 py-2 bg-gray-50/50">
-                                    <input type="hidden" id="input-${row.id}-${c}" value="${val}">
-                                    <span class="font-mono text-gray-400 text-sm px-1 cursor-not-allowed whitespace-nowrap">${val || '-'}</span>
+                                    <input type="hidden" id="input-${row.id}-${c}" value="${cleanVal}">
+                                    <span class="font-mono text-gray-400 text-sm px-1 cursor-not-allowed whitespace-nowrap">${cleanVal || '-'}</span>
                                  </td>`;
                     }
                 });
@@ -1217,7 +1548,8 @@
                          </td>`;
             } else {
                 MASTER_COLS[mat].forEach(c => {
-                    const val = (row[c] !== null && row[c] !== undefined && row[c] !== "") ? row[c] : '-';
+                    let val = (row[c] !== null && row[c] !== undefined && row[c] !== "") ? row[c] : '-';
+                    if (['width', 'thickness', 'moq', 'reorder_level', 'balance'].includes(c) && val !== '-') val = formatPrecision(val);
                     html += `<td class="px-5 py-4 font-mono text-gray-700 whitespace-nowrap">${val}</td>`;
                 });
                 html += `<td class="px-5 py-4 text-center whitespace-nowrap">
