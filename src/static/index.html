@@ -42,7 +42,7 @@
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-gray-50 shadow-sm sticky top-0">
                         <tr class="text-gray-500 text-xs uppercase tracking-wider border-b">
-                            <th class="px-6 py-3">Date & Time</th>
+                            <th class="px-6 py-3">Action Date & Time</th>
                             <th class="px-6 py-3">Flow</th>
                             <th class="px-6 py-3">Document No.</th>
                             <th class="px-6 py-3 text-right">Quantity</th>
@@ -71,7 +71,7 @@
                 <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-link px-4 py-4 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition-colors">Dashboard</button>
                 <button onclick="switchView('history')" id="nav-history" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">History & Analytics</button>
                 <button onclick="switchView('report')" id="nav-report" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Monthly Report</button>
-                <button onclick="switchView('tally')" id="nav-tally" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Order Upload</button>
+                <button onclick="switchView('tally')" id="nav-tally" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Tally Upload</button>
                 <button onclick="switchView('master')" id="nav-master" class="nav-link px-4 py-4 text-sm font-bold text-purple-600 hover:text-purple-800 border-b-2 border-transparent transition-colors">Master Setup</button>
             </nav>
         </div>
@@ -162,8 +162,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Thickness</label>
-                            <!-- UPDATED PLACEHOLDER TO REMOVE MENTION OF NA -->
-                            <input type="number" step="0.01" id="use-thickness" placeholder="Required (Enter 0)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                            <input type="number" step="0.01" id="use-thickness" placeholder="Req. (Enter 0)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
                         </div>
                     </div>
                     <div id="field-radius">
@@ -189,15 +188,19 @@
     </div>
 
     <!-- VIEW 2: HISTORY & ANALYTICS -->
-    <div id="view-history" class="view-section hidden-view flex-1 flex flex-col p-6 gap-6 max-w-7xl mx-auto w-full fade-in">
+    <div id="view-history" class="view-section hidden-view flex-1 flex flex-col p-6 gap-6 max-w-[90rem] mx-auto w-full fade-in">
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
             <h2 class="text-lg font-black text-gray-800 mb-4">Total Stock Distribution (kg)</h2>
             <div class="h-64 w-full"><canvas id="stockChart"></canvas></div>
         </div>
         
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-            <div class="p-5 border-b bg-gray-50 flex justify-between items-center flex-wrap gap-4">
-                <h2 class="text-lg font-black text-gray-800">Complete Transaction History</h2>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col flex-1 min-h-[500px]">
+            <div class="p-5 border-b bg-gray-50 flex justify-between items-center flex-wrap gap-4 shrink-0">
+                <div class="flex items-center gap-4">
+                    <h2 class="text-lg font-black text-gray-800">Complete Transaction History</h2>
+                    <button onclick="exportHistoryExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export Excel</button>
+                    <button onclick="exportHistoryPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export PDF</button>
+                </div>
                 <div class="flex items-center gap-3 flex-wrap">
                     <select id="hist-category" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-medium focus:ring-blue-500" onchange="applyHistoryFilters()">
                         <option value="">All Materials</option>
@@ -217,24 +220,31 @@
                         <option value="OUT">Outward Only (-)</option>
                     </select>
 
-                    <select id="hist-sort" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-bold text-blue-700 focus:ring-blue-500" onchange="applyHistoryFilters()">
-                        <option value="date-desc">Sort: Newest First</option>
-                        <option value="date-asc">Sort: Oldest First</option>
+                    <select id="hist-sort" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-bold text-purple-700 focus:ring-purple-500" onchange="applyHistoryFilters()">
+                        <option value="entry-desc">Sort: Entry Date (Newest First)</option>
+                        <option value="entry-asc">Sort: Entry Date (Oldest First)</option>
+                        <option value="date-desc">Sort: Action Date (Newest First)</option>
+                        <option value="date-asc">Sort: Action Date (Oldest First)</option>
                         <option value="qty-desc">Quantity: High to Low (Most)</option>
                         <option value="qty-asc">Quantity: Low to High (Least)</option>
                     </select>
                 </div>
             </div>
             
-            <div class="overflow-x-auto scroller">
-                <table class="w-full text-left border-collapse">
-                    <thead class="bg-white shadow-sm">
-                        <tr class="text-gray-500 text-xs uppercase tracking-wider border-b">
-                            <th class="px-6 py-4">Date & Time</th><th class="px-6 py-4">Flow</th><th class="px-6 py-4">Document No</th><th class="px-6 py-4">Material</th>
-                            <th class="px-6 py-4">Details / Dimensions</th><th class="px-6 py-4 text-right">Quantity</th>
+            <div class="overflow-x-auto scroller flex-1 bg-white">
+                <table class="w-full text-left border-collapse min-w-max">
+                    <thead class="bg-gray-100 shadow-sm sticky top-0 z-10 border-b border-gray-200">
+                        <tr class="text-gray-600 text-[11px] uppercase tracking-wider">
+                            <th class="px-5 py-3">Action Date</th>
+                            <th class="px-5 py-3 text-purple-700 font-black">Entry Date</th>
+                            <th class="px-5 py-3">Flow</th>
+                            <th class="px-5 py-3">Document No</th>
+                            <th class="px-5 py-3">Material</th>
+                            <th class="px-5 py-3">Details / Dimensions</th>
+                            <th class="px-5 py-3 text-right">Quantity</th>
                         </tr>
                     </thead>
-                    <tbody id="full-history-body" class="divide-y divide-gray-100"></tbody>
+                    <tbody id="full-history-body" class="divide-y divide-gray-100 text-sm"></tbody>
                 </table>
             </div>
         </div>
@@ -353,7 +363,6 @@
         let currentEditMat = 'CU';
         let masterDataCache = [];
         
-        // MASTER COLUMNS
         const MASTER_COLS = {
             'CU': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
             'Aluminium': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
@@ -404,6 +413,55 @@
                 }
             } catch (err) { alert("Network error. Is your server running?"); }
             finally { hideLoader(); }
+        }
+
+        function exportHistoryExcel() {
+            let csv = "Action Date,Entry Date,Flow,Document No,Material,Details,Quantity\n";
+            const tableRows = document.querySelectorAll('#full-history-body tr');
+            
+            // Stop if empty
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) { 
+                alert("No data to export"); return; 
+            }
+            
+            // Loop through the table and grab the currently filtered data
+            tableRows.forEach(tr => {
+                const cols = tr.querySelectorAll('td');
+                const actionDate = cols[0].innerText.trim().replace(/\n/g, ' ');
+                const entryDate = cols[1].innerText.trim().replace(/\n/g, ' ');
+                const flow = cols[2].innerText.trim();
+                const doc = cols[3].innerText.trim();
+                const mat = cols[4].innerText.trim();
+                const desc = cols[5].innerText.trim();
+                const qty = cols[6].innerText.trim();
+                csv += `"${actionDate}","${entryDate}","${flow}","${doc}","${mat}","${desc}","${qty}"\n`;
+            });
+            
+            // Download as CSV (Opens in Excel)
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a'); 
+            a.href = url; 
+            a.download = `Transaction_History_${new Date().toISOString().split('T')[0]}.csv`; 
+            a.click();
+        }
+
+        function exportHistoryPDF() {
+            const { jsPDF } = window.jspdf; 
+            const doc = new jsPDF('l'); // 'l' for landscape mode so it fits
+            doc.text(`Transaction History (${new Date().toLocaleDateString()})`, 14, 15);
+            
+            // Grab the history table HTML element
+            const table = document.getElementById('full-history-body').parentElement;
+            
+            doc.autoTable({ 
+                html: table, 
+                startY: 20, 
+                theme: 'striped', 
+                headStyles: { fillColor: [107, 33, 168] }, // Purple header
+                styles: { fontSize: 8 } 
+            });
+            doc.save(`Transaction_History_${new Date().toISOString().split('T')[0]}.pdf`);
         }
 
         function setModeUI(mode) {
@@ -486,11 +544,13 @@
             });
         }
 
+        // ==========================================
+        // CASCADING DYNAMIC FILTERS (EXCEL-STYLE)
+        // ==========================================
         function clearAllFilters() {
             document.getElementById('filter-search').value = '';
             document.getElementById('filter-stock-status').value = 'ALL';
             if (currentTableData && currentTableData.length > 0) {
-                // EXCLUDE BALANCE FROM DROPDOWN CLEARING
                 const filterKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance');
                 filterKeys.forEach(k => {
                     const el = document.getElementById(`filter-col-${k}`);
@@ -524,28 +584,70 @@
         }
 
         function applyDashboardFilters() {
-            if(!currentTableData) return;
+            if(!currentTableData || currentTableData.length === 0) {
+                renderDashboardTableBody([], []);
+                return;
+            }
 
             const search = document.getElementById('filter-search')?.value.toLowerCase() || '';
             const stockStatus = document.getElementById('filter-stock-status')?.value || 'ALL';
 
-            // EXCLUDE BALANCE FROM DROPDOWN GATHERING
             const filterKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance');
             let colFilters = {};
+            
             filterKeys.forEach(k => {
                 const el = document.getElementById(`filter-col-${k}`);
-                if (el && el.value) {
-                    colFilters[k] = el.value;
+                if (el && el.value) { colFilters[k] = el.value; }
+            });
+
+            filterKeys.forEach(k => {
+                const validRowsForK = currentTableData.filter(row => {
+                    const bal = parseFloat(row.balance) || 0;
+                    let reorder = parseFloat(row.reorder_level);
+                    if (isNaN(reorder)) reorder = parseFloat(row.moq) || 50;
+
+                    if (stockStatus === 'HEALTHY' && bal <= reorder) return false;
+                    if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
+                    if (stockStatus === 'OUT' && bal > 0) return false;
+
+                    if (search) {
+                        const rowString = Object.values(row).join(' ').toLowerCase();
+                        if (!rowString.includes(search)) return false;
+                    }
+
+                    for (let otherK in colFilters) {
+                        if (otherK === k) continue; 
+                        let expected = colFilters[otherK];
+                        let actual = (row[otherK] === null || row[otherK] === '') ? '-' : String(row[otherK]).trim().toUpperCase();
+                        if (actual !== expected) return false;
+                    }
+                    return true;
+                });
+
+                const uniqueVals = [...new Set(validRowsForK.map(r => r[k]))].map(v => (v === null || v === '') ? '-' : String(v).trim().toUpperCase());
+                const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
+                
+                const selectEl = document.getElementById(`filter-col-${k}`);
+                if (selectEl) {
+                    const currentVal = colFilters[k] || ''; 
+                    let optionsHtml = '<option value="">All</option>';
+                    distinctVals.forEach(v => {
+                        const selected = (v === currentVal) ? 'selected' : '';
+                        optionsHtml += `<option value="${v}" ${selected}>${v}</option>`;
+                    });
+                    selectEl.innerHTML = optionsHtml;
+                    
+                    if (currentVal && !distinctVals.includes(currentVal)) {
+                        selectEl.value = '';
+                        delete colFilters[k];
+                    }
                 }
             });
 
             const filteredData = currentTableData.filter(row => {
                 const bal = parseFloat(row.balance) || 0;
                 let reorder = parseFloat(row.reorder_level);
-                if (isNaN(reorder)) {
-                    reorder = parseFloat(row.moq);
-                    if (isNaN(reorder)) reorder = 50;
-                }
+                if (isNaN(reorder)) reorder = parseFloat(row.moq) || 50;
 
                 if (stockStatus === 'HEALTHY' && bal <= reorder) return false;
                 if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
@@ -553,6 +655,7 @@
 
                 for (let k in colFilters) {
                     let expected = colFilters[k];
+                    if (!expected) continue;
                     let actual = (row[k] === null || row[k] === '') ? '-' : String(row[k]).trim().toUpperCase();
                     if (actual !== expected) return false;
                 }
@@ -561,7 +664,6 @@
                     const rowString = Object.values(row).join(' ').toLowerCase();
                     if (!rowString.includes(search)) return false;
                 }
-                
                 return true;
             });
 
@@ -573,42 +675,29 @@
             const thead = document.getElementById('table-head');
             
             if (data && data.length > 0 && thead.innerHTML === '') {
-                // EXCLUDE BALANCE FROM DROPDOWN CREATION
                 const headerKeys = Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance'); 
                 let headHtml = '';
                 
                 headerKeys.forEach(k => { 
                     const cleanTitle = k.replace('_', ' ').toUpperCase();
-                    
-                    const uniqueVals = [...new Set(currentTableData.map(r => r[k]))].map(v => (v === null || v === '') ? '-' : String(v).trim().toUpperCase());
-                    const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
-                    
-                    let optionsHtml = '<option value="">All</option>';
-                    distinctVals.forEach(v => {
-                        optionsHtml += `<option value="${v}">${v}</option>`;
-                    });
-
                     headHtml += `
                     <th class="px-5 py-3 align-top min-w-[130px]">
                         <div class="flex flex-col gap-1.5">
                             <span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">${cleanTitle}</span>
                             <select id="filter-col-${k}" onchange="applyDashboardFilters()" class="w-full text-[10px] font-bold text-blue-700 bg-white border border-blue-200 rounded px-1.5 py-1 shadow-sm cursor-pointer outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                                ${optionsHtml}
+                                <option value="">All</option>
                             </select>
                         </div>
                     </th>`; 
                 });
                 
-                // MANUALLY APPEND BALANCE HEADER SO IT HAS NO DROPDOWN
                 headHtml += `<th class="px-5 py-3 align-top min-w-[100px]"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">BALANCE</span></div></th>`;
-                
                 headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">Status</span></div></th>`;
                 headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">History</span></div></th>`; 
                 thead.innerHTML = headHtml;
             }
 
-            const rowKeys = data && data.length > 0 ? Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no') : [];
-            renderDashboardTableBody(data, rowKeys);
+            applyDashboardFilters();
         }
 
         function renderDashboardTableBody(data, rowKeys) {
@@ -673,7 +762,6 @@
             const row = JSON.parse(decodeURIComponent(rowStr));
             const mat = currentViewTable;
 
-            // SMART NUMBER MATCHER: Ensures JS 0.0 perfectly matches Python 0.0
             const formatNum = (val) => {
                 if (val === null || val === "" || val === undefined || val === '-') return "0.0";
                 let num = parseFloat(val);
@@ -728,7 +816,9 @@
             document.getElementById('stock-history-modal').classList.add('hidden');
         }
 
-        // FIX: Bulletproof Time Sorting to prevent legacy database entries from crashing the table!
+        // ==========================================
+        // DUAL DATE SORTING LOGIC FOR HISTORY TAB
+        // ==========================================
         function applyHistoryFilters() {
             const startDate = document.getElementById('hist-start-date').value;
             const endDate = document.getElementById('hist-end-date').value;
@@ -745,17 +835,27 @@
             });
 
             filteredHistory.sort((a, b) => {
-                const getMs = (dateStr, timeStr) => {
+                const getActionMs = (dateStr, timeStr) => {
                     if (!dateStr) return 0;
-                    if (!timeStr || timeStr === '-') return new Date(dateStr).getTime() || 0;
-                    const d = new Date(dateStr + 'T' + timeStr);
-                    return isNaN(d.getTime()) ? (new Date(dateStr).getTime() || 0) : d.getTime();
+                    const cleanTime = (!timeStr || timeStr === '-') ? '00:00:00' : timeStr;
+                    const d = new Date(`${dateStr}T${cleanTime}`);
+                    return isNaN(d.getTime()) ? 0 : d.getTime();
+                };
+                
+                const getEntryMs = (entryStr, fallbackDate, fallbackTime) => {
+                    if (entryStr && String(entryStr).includes('-')) {
+                        const d = new Date(String(entryStr).replace(' ', 'T'));
+                        if (!isNaN(d.getTime())) return d.getTime();
+                    }
+                    return getActionMs(fallbackDate, fallbackTime);
                 };
 
-                if (sortBy === 'date-desc') return getMs(b.date, b.time) - getMs(a.date, a.time);
-                if (sortBy === 'date-asc') return getMs(a.date, a.time) - getMs(b.date, b.time);
-                if (sortBy === 'qty-desc') return parseFloat(b.qty) - parseFloat(a.qty);
-                if (sortBy === 'qty-asc') return parseFloat(a.qty) - parseFloat(b.qty);
+                if (sortBy === 'entry-desc') return getEntryMs(b.entry_timestamp, b.date, b.time) - getEntryMs(a.entry_timestamp, a.date, a.time);
+                if (sortBy === 'entry-asc') return getEntryMs(a.entry_timestamp, a.date, a.time) - getEntryMs(b.entry_timestamp, b.date, b.time);
+                if (sortBy === 'date-desc') return getActionMs(b.date, b.time) - getActionMs(a.date, a.time);
+                if (sortBy === 'date-asc') return getActionMs(a.date, a.time) - getActionMs(b.date, b.time);
+                if (sortBy === 'qty-desc') return parseFloat(b.qty || 0) - parseFloat(a.qty || 0);
+                if (sortBy === 'qty-asc') return parseFloat(a.qty || 0) - parseFloat(b.qty || 0);
                 return 0;
             });
 
@@ -767,7 +867,7 @@
             fullHistoryBody.innerHTML = '';
             
             if(historyArray.length === 0) {
-                fullHistoryBody.innerHTML = '<tr><td colspan=\"6\" class=\"px-6 py-8 text-center text-gray-400 font-medium\">No transactions found matching your filters.</td></tr>';
+                fullHistoryBody.innerHTML = '<tr><td colspan=\"7\" class=\"px-6 py-8 text-center text-gray-400 font-medium\">No transactions found matching your filters.</td></tr>';
             } else {
                 historyArray.forEach(item => {
                     const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
@@ -775,16 +875,24 @@
                     
                     const docHtml = (item.document_no && item.document_no !== '-') 
                         ? `<div class="text-[11px] text-blue-600 font-bold whitespace-nowrap">#${item.document_no}</div>` 
-                        : '<span class="text-gray-300">-</span>';
+                        : `<span class="text-gray-300">-</span>`;
+
+                    // CLEANLY RENDER THE BACKFILLED ENTRY DATE 
+                    let entryDateHtml = `<span class="text-gray-300">-</span>`;
+                    if (item.entry_timestamp && String(item.entry_timestamp).includes('-')) {
+                        const parts = String(item.entry_timestamp).split(' ');
+                        entryDateHtml = `<div class="font-mono text-purple-700 font-bold">${parts[0]}</div><div class="font-mono text-purple-400 text-xs">${parts[1] || ''}</div>`;
+                    }
 
                     fullHistoryBody.innerHTML += `
                     <tr class="hover:bg-blue-50/50 transition-colors">
-                        <td class="px-6 py-4 text-sm text-gray-500 font-mono">${item.date} <span class="text-xs text-gray-400 ml-2">${item.time || ''}</span></td>
-                        <td class="px-6 py-4">${badge}</td>
-                        <td class="px-6 py-4">${docHtml}</td>
-                        <td class="px-6 py-4 text-sm font-black text-gray-800">${item.material}</td>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-600">${item.desc}</td>
-                        <td class="px-6 py-4 text-sm font-black ${colorClass} text-right">${sign} ${item.qty} kg</td>
+                        <td class="px-5 py-4 text-sm text-gray-500 font-mono">${item.date} </td>
+                        <td class="px-5 py-4 text-sm bg-purple-50/30">${entryDateHtml}</td>
+                        <td class="px-5 py-4">${badge}</td>
+                        <td class="px-5 py-4">${docHtml}</td>
+                        <td class="px-5 py-4 text-sm font-black text-gray-800">${item.material}</td>
+                        <td class="px-5 py-4 text-sm font-medium text-gray-600">${item.desc}</td>
+                        <td class="px-5 py-4 text-sm font-black ${colorClass} text-right">${sign} ${item.qty} kg</td>
                     </tr>`;
                 });
             }
@@ -800,6 +908,24 @@
                 const histRes = await fetch('/api/history'); 
                 fullHistoryData = await histRes.json(); 
                 
+                // SORT RAW DATA BY ENTRY TIMESTAMP SO "RECENT FLOW" IS TRULY RECENT
+                fullHistoryData.sort((a, b) => {
+                    const getActionMs = (dateStr, timeStr) => {
+                        if (!dateStr) return 0;
+                        const cleanTime = (!timeStr || timeStr === '-') ? '00:00:00' : timeStr;
+                        const d = new Date(`${dateStr}T${cleanTime}`);
+                        return isNaN(d.getTime()) ? 0 : d.getTime();
+                    };
+                    const getEntryMs = (entryStr, fallbackDate, fallbackTime) => {
+                        if (entryStr && String(entryStr).includes('-')) {
+                            const d = new Date(String(entryStr).replace(' ', 'T'));
+                            if (!isNaN(d.getTime())) return d.getTime();
+                        }
+                        return getActionMs(fallbackDate, fallbackTime);
+                    };
+                    return getEntryMs(b.entry_timestamp, b.date, b.time) - getEntryMs(a.entry_timestamp, a.date, a.time);
+                });
+
                 const miniLogDiv = document.getElementById('mini-history-log');
                 miniLogDiv.innerHTML = ''; 
                 
@@ -937,7 +1063,6 @@
                     document.getElementById('use-qty').value = ''; 
                     document.getElementById('use-document-no').value = ''; 
                     
-                    // LOW STOCK POPUP ALERT
                     if (transactionMode === 'OUT' && result.is_low_stock) {
                         alert(`⚠️ LOW STOCK WARNING!\nThe remaining balance for this item is now ${result.remaining} kg, which is at or below its Reorder Level.`);
                     }

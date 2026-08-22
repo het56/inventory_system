@@ -357,12 +357,17 @@
 #             if cb <= rem: rem -= cb; df.loc[index, "balance"] = 0
 #             else: df.loc[index, "balance"] = cb - rem; rem = 0
 
-#         # LOW STOCK POPUP MATH
 #         remaining_bal = float(df.loc[matching_rows, "balance"].sum())
-#         reorder_val = df.loc[matching_rows[0], "reorder_level"]
-#         if pd.isna(reorder_val):
-#             reorder_val = df.loc[matching_rows[0], "moq"]
-#         reorder_val = float(reorder_val) if pd.notna(reorder_val) else 50.0
+        
+#         r_val = df.loc[matching_rows[0], "reorder_level"]
+#         m_val = df.loc[matching_rows[0], "moq"]
+        
+#         reorder_val = _fmt_numeric(r_val)
+#         if reorder_val is None or reorder_val == 0.0:
+#             reorder_val = _fmt_numeric(m_val)
+            
+#         reorder_val = reorder_val if reorder_val and reorder_val > 0 else 50.0
+        
 #         is_low_stock = bool(remaining_bal <= reorder_val)
 
 #         self.inventory[details["material"]].to_sql(details["material"].lower(), self.conn, if_exists="replace", index=False)
@@ -406,143 +411,118 @@
 #         hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "IN", "document_no": details.get("document_no") or ""}
 #         self.history.insert(0, hist_rec)
 #         pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
-#         return {"success": True, "message": "Material added successfully.", "is_low_stock": False}
+#         return {"success": True, "message": "Material added successfully."}
 
 #     def process_tally_sheet(self, file_bytes):
+#         import re
 #         try:
 #             raw_df = pd.read_excel(io.BytesIO(file_bytes))
             
-#             qty_col = find_column(raw_df, "inward") or find_column(raw_df, "qty")
 #             date_col = find_column(raw_df, "date")
-#             mat_col = find_column(raw_df, "material")
-#             hard_col = find_column(raw_df, "hard") or find_column(raw_df, "remarks")
-#             w_col = find_column(raw_df, "width") or find_column(raw_df, "dia")
-#             t_col = find_column(raw_df, "thick")
-#             rad_col = find_column(raw_df, "radius") or find_column(raw_df, "type")
-#             moq_col = find_column(raw_df, "moq")
-#             doc_col = find_column(raw_df, "document") or find_column(raw_df, "order") or find_column(raw_df, "bill") or find_column(raw_df, "invoice") or find_column(raw_df, "ref")
+#             part_col = find_column(raw_df, "particulars") or find_column(raw_df, "item")
+#             qty_col = find_column(raw_df, "quantity") or find_column(raw_df, "qty")
+#             inv_col = find_column(raw_df, "invoice no") or find_column(raw_df, "voucher no") or find_column(raw_df, "document")
             
-#             loc_col = find_column(raw_df, "loc") or find_column(raw_df, "position")
-#             reorder_col = find_column(raw_df, "reorder")
-#             lead_col = find_column(raw_df, "lead")
+#             if not part_col or not qty_col:
+#                 return {"success": False, "message": "Could not find 'Particulars' or 'Quantity' columns."}
 
-#             if not qty_col or not date_col or not mat_col or not doc_col:
-#                 return {"success": False, "message": "Could not find required columns (Date, Material, Inward Qty, Document/Order No) in Excel."}
+#             if date_col: raw_df[date_col] = raw_df[date_col].ffill()
+#             if inv_col: raw_df[inv_col] = raw_df[inv_col].ffill()
 
 #             today_str = datetime.now().strftime("%Y-%m-%d")
 #             processed_count, errors = 0, []
 
 #             successfully_processed_dates = set()
-#             skipped_future_dates, skipped_unique_dates, skipped_duplicate_dates = set(), set(), set()
+#             skipped_unique_dates, skipped_duplicate_dates = set(), set()
 
 #             locked_history_dates = {item["date"] for item in self.history if item.get("date")}
+            
+#             # FIXED: Added document_no to the signature so the system knows when an order is genuinely unique!
 #             history_signatures = {
-#                 (item.get("date"), item.get("material"), item.get("desc"), item.get("qty"))
+#                 (item.get("date"), item.get("material"), item.get("desc"), item.get("qty"), item.get("document_no"))
 #                 for item in self.history if item.get("type") == "IN"
 #             }
 
 #             for index, row in raw_df.iterrows():
 #                 try:
-#                     # GHOST ROW ELIMINATOR
-#                     date_raw = row.get(date_col)
-#                     mat_raw = row.get(mat_col)
 #                     qty_raw = row.get(qty_col)
-
-#                     is_date_empty = pd.isna(date_raw) or str(date_raw).strip() == ""
-#                     is_mat_empty = pd.isna(mat_raw) or str(mat_raw).strip() == ""
-#                     is_qty_empty = pd.isna(qty_raw) or str(qty_raw).strip() == ""
-
-#                     if is_date_empty and is_mat_empty and is_qty_empty:
-#                         continue 
-
-#                     if is_date_empty:
-#                         errors.append(f"Row {index+2}: Date is compulsory.")
-#                         continue
-                        
-#                     action_date = today_str 
-#                     if isinstance(date_raw, datetime): action_date = date_raw.strftime("%Y-%m-%d")
-#                     else: 
-#                         parsed_date = pd.to_datetime(str(date_raw).strip(), dayfirst=True, errors='coerce')
-#                         if pd.isna(parsed_date):
-#                             errors.append(f"Row {index+2}: Invalid Date '{date_raw}'. Skipped.")
-#                             continue
-#                         action_date = parsed_date.strftime("%Y-%m-%d")
-
-#                     if action_date > today_str: 
-#                         skipped_future_dates.add(action_date); continue 
-
-#                     mat_raw_str = clean_text(mat_raw)
-#                     if not mat_raw_str:
-#                         errors.append(f"Row {index+2}: Material is compulsory.")
-#                         continue
-                        
-#                     if mat_raw_str in ["ALUMINIUM", "AL"]: mat_clean = "Aluminium"
-#                     elif mat_raw_str == "BRASS": mat_clean = "Brass"
-#                     elif mat_raw_str in ["CU", "COPPER"]: mat_clean = "CU"
-#                     else:
-#                         errors.append(f"Row {index+2}: Invalid Material '{mat_raw_str}'.")
-#                         continue
-
-#                     if is_qty_empty: continue
+#                     if pd.isna(qty_raw) or str(qty_raw).strip() == "": continue
 #                     qty = _fmt_numeric(qty_raw)
 #                     if qty is None or qty <= 0: continue
 
-#                     doc_raw = row.get(doc_col) if doc_col else ""
-#                     if pd.isna(doc_raw) or str(doc_raw).strip() == "":
-#                         errors.append(f"Row {index+2}: Document No is compulsory.")
-#                         continue
-#                     doc_val = _fmt_str(doc_raw)
+#                     part_text = str(row.get(part_col)).strip().upper()
+#                     if pd.isna(part_text) or part_text == "NAN" or part_text == "": continue
 
-#                     w_raw = row.get(w_col) if w_col else ""
-#                     t_raw = row.get(t_col) if t_col else ""
-
-#                     if pd.isna(w_raw) or str(w_raw).strip() == "":
-#                         errors.append(f"Row {index+2}: Width is compulsory (Enter 0 or NA if none).")
-#                         continue
-#                     if pd.isna(t_raw) or str(t_raw).strip() == "":
-#                         errors.append(f"Row {index+2}: Thickness is compulsory (Enter 0 or NA if none).")
-#                         continue
-
-#                     width = _fmt_numeric(w_raw)
-#                     thick = _fmt_numeric(t_raw)
-
-#                     hardness_val = clean_text(row.get(hard_col)) or "REGULAR"
-#                     rad_val = clean_text(row.get(rad_col))
+#                     mat_clean = None
+#                     if "COPPER" in part_text or "CU" in part_text: mat_clean = "CU"
+#                     elif "ALUMINIUM" in part_text or "AL" in part_text: mat_clean = "Aluminium"
+#                     elif "BRASS" in part_text: mat_clean = "Brass"
                     
-#                     moq_val = _fmt_numeric(row.get(moq_col)) if moq_col else None
-#                     loc_val = str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else ""
-#                     reorder_val = _fmt_numeric(row.get(reorder_col)) if reorder_col else None
-#                     lead_val = str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else ""
+#                     if not mat_clean: continue 
 
-#                     desc = f"Hard:{hardness_val} | W:{width} T:{thick} Rad:{rad_val}"
+#                     width, thick = None, None
+#                     match_2d = re.search(r"(\d+(?:\.\d+)?)\s*[xX\*]\s*(\d+(?:\.\d+)?)", part_text)
+#                     if match_2d:
+#                         width = float(match_2d.group(1))
+#                         thick = float(match_2d.group(2))
+#                     else:
+#                         match_1d = re.search(r"(\d+(?:\.\d+)?)\s*(?:MM|mm)", part_text)
+#                         if match_1d:
+#                             width = float(match_1d.group(1))
+#                             thick = 0.0 
+                    
+#                     if width is None:
+#                         continue
 
-#                     if action_date in locked_history_dates: 
-#                         signature = (action_date, mat_clean, desc, qty)
-#                         if signature in history_signatures: 
-#                             skipped_duplicate_dates.add(action_date); continue 
+#                     radius_val = "FR" if "FR" in part_text else "CR"
+#                     hardness_val = "HALF HARD" if "HH" in part_text else "FULL HARD"
+
+#                     date_raw = row.get(date_col)
+#                     action_date = today_str 
+#                     if pd.notna(date_raw):
+#                         if isinstance(date_raw, datetime): action_date = date_raw.strftime("%Y-%m-%d")
 #                         else: 
-#                             skipped_unique_dates.add(action_date); continue 
+#                             parsed_date = pd.to_datetime(str(date_raw).strip(), dayfirst=True, errors='coerce')
+#                             if not pd.isna(parsed_date): action_date = parsed_date.strftime("%Y-%m-%d")
 
-#                     result = self.add_material(mat_clean, qty, hardness_val, width, thick, rad_val, action_date, moq_val, doc_val, loc_val, reorder_val, lead_val, allow_new=True)
+#                     if action_date > today_str: continue 
+
+#                     doc_raw = row.get(inv_col) if inv_col else ""
+#                     doc_val = _fmt_str(doc_raw)
+#                     if not doc_val: doc_val = "UNKNOWN"
+
+#                     desc = f"Hard:{hardness_val} | W:{width} T:{thick} Rad:{radius_val}"
+
+#                     # FIXED: Duplicate and Unique Clash Check
+#                     if action_date in locked_history_dates: 
+#                         signature = (action_date, mat_clean, desc, qty, doc_val)
+#                         if signature in history_signatures: 
+#                             skipped_duplicate_dates.add(action_date)
+#                             continue 
+#                         else: 
+#                             skipped_unique_dates.add(action_date)
+#                             continue 
+
+#                     result = self.add_material(mat_clean, qty, hardness_val, width, thick, radius_val, action_date, None, doc_val, "", None, "", allow_new=False)
 
 #                     if not result.get("success", True): errors.append(f"Row {index+2}: {result.get('message', 'Failed to process')}")
 #                     else:
 #                         processed_count += 1
 #                         successfully_processed_dates.add(action_date)
+
 #                 except Exception as e: errors.append(f"Row {index+2}: Failed to process - {str(e)}")
 
 #             if processed_count > 0: 
 #                 self.uploaded_dates.update(successfully_processed_dates)
 #                 pd.DataFrame({"date": list(successfully_processed_dates)}).to_sql("tally_dates", self.conn, if_exists="append", index=False)
 
-#             if skipped_future_dates:
-#                 future_list = sorted(list(skipped_future_dates))
-#                 errors.append(f"Skipped rows with future date(s): {', '.join(future_list[:3])}")
+#             # FIXED: Exact Requested Messages
 #             if skipped_unique_dates:
 #                 unique_list = sorted(list(skipped_unique_dates))
-#                 errors.append(f"Orders for date(s) {', '.join(unique_list[:3])} clashing with a previous upload. Add manually.")
+#                 errors.append(f"Although the order is unique, the date clashes for {', '.join(unique_list[:3])}. Add manually.")
+            
 #             if skipped_duplicate_dates:
-#                 errors.append(f"Duplicate entries detected.")
+#                 errors.append(f"Duplicate order detected.")
 
 #             return {"success": True, "processed": processed_count, "errors": errors}
 #         except Exception as e: return {"success": False, "message": f"Failed to read file: {str(e)}"}
@@ -556,6 +536,7 @@ import sqlite3
 import json
 import hashlib
 import os
+import re
 
 # ============================================================
 # HELPERS
@@ -625,6 +606,20 @@ class InventoryManager:
         try: self.conn.execute("ALTER TABLE history ADD COLUMN document_no TEXT")
         except Exception: pass 
         
+        # Ensure Entry Timestamp exists
+        try: self.conn.execute("ALTER TABLE history ADD COLUMN entry_timestamp TEXT")
+        except Exception: pass
+
+        # HARD MIGRATION: Backfill all missing/null entry timestamps to fix the sorting crash!
+        try:
+            self.conn.execute("""
+                UPDATE history 
+                SET entry_timestamp = date || ' ' || COALESCE(time, '00:00:00') 
+                WHERE entry_timestamp IS NULL OR entry_timestamp = ''
+            """)
+            self.conn.commit()
+        except Exception: pass
+
         try: self.conn.execute("ALTER TABLE cu RENAME COLUMN type TO radius")
         except Exception: pass
         try: self.conn.execute("ALTER TABLE aluminium RENAME COLUMN type TO radius")
@@ -652,6 +647,8 @@ class InventoryManager:
 
         try:
             hist_df = pd.read_sql("SELECT * FROM history ORDER BY rowid DESC", self.conn)
+            # Replace NaNs with None so JSON serialization sends a clean string to the frontend
+            hist_df = hist_df.where(pd.notnull(hist_df), None)
             self.history = hist_df.to_dict('records')
         except Exception: self.history = []
 
@@ -746,6 +743,7 @@ class InventoryManager:
             hist_records = []
             today_str = datetime.now().strftime("%Y-%m-%d")
             time_str = datetime.now().strftime("%H:%M:%S")
+            entry_timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
             for index, row in df.iterrows():
                 balance = row.get(bal_col) if bal_col else None
@@ -771,7 +769,7 @@ class InventoryManager:
                 
                 if balance > 0:
                     desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
-                    hist_records.append({"date": today_str, "time": time_str, "material": material_name, "desc": desc, "qty": balance, "type": "IN", "document_no": doc_val})
+                    hist_records.append({"date": today_str, "time": time_str, "entry_timestamp": entry_timestamp_str, "material": material_name, "desc": desc, "qty": balance, "type": "IN", "document_no": doc_val})
 
             self.inventory[material_name] = pd.DataFrame(records)
             self.inventory[material_name].to_sql(material_name.lower(), self.conn, if_exists="replace", index=False)
@@ -853,7 +851,7 @@ class InventoryManager:
                     h, w, t, r = clean_text(filtered_data.get('hardness')) or "REGULAR", _fmt_numeric(filtered_data.get('width')), _fmt_numeric(filtered_data.get('thickness')), clean_text(filtered_data.get('radius'))
                     desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
                     doc_no_log = filtered_data.get('document_no') or "ADMIN_ADD"
-                    hist_rec = {"date": datetime.now().strftime("%Y-%m-%d"), "time": datetime.now().strftime("%H:%M:%S"), "material": material, "desc": desc, "qty": filtered_data['balance'], "type": "IN", "document_no": doc_no_log}
+                    hist_rec = {"date": datetime.now().strftime("%Y-%m-%d"), "time": datetime.now().strftime("%H:%M:%S"), "entry_timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "material": material, "desc": desc, "qty": filtered_data['balance'], "type": "IN", "document_no": doc_no_log}
                     self.history.insert(0, hist_rec)
                     pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
 
@@ -907,7 +905,6 @@ class InventoryManager:
             if cb <= rem: rem -= cb; df.loc[index, "balance"] = 0
             else: df.loc[index, "balance"] = cb - rem; rem = 0
 
-        # LOW STOCK ALERT MATH RE-ADDED HERE
         remaining_bal = float(df.loc[matching_rows, "balance"].sum())
         
         r_val = df.loc[matching_rows[0], "reorder_level"]
@@ -922,11 +919,10 @@ class InventoryManager:
         is_low_stock = bool(remaining_bal <= reorder_val)
 
         self.inventory[details["material"]].to_sql(details["material"].lower(), self.conn, if_exists="replace", index=False)
-        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "OUT", "document_no": ""}
+        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "entry_timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "OUT", "document_no": ""}
         self.history.insert(0, hist_rec)
         pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
         
-        # RETURN THE ALERT VARIABLES TO THE FRONTEND
         return {"success": True, "message": "Material deducted successfully.", "is_low_stock": is_low_stock, "remaining": remaining_bal}
 
     def add_material(self, material, quantity, hardness="REGULAR", width=None, thickness=None, radius=None, action_date=None, moq=None, document_no=None, location="", reorder_level=None, lead_time="", allow_new=False):
@@ -960,7 +956,7 @@ class InventoryManager:
             self.inventory[df_key].loc[matching_rows[0], "balance"] += quantity
 
         self.inventory[df_key].to_sql(df_key.lower(), self.conn, if_exists="replace", index=False)
-        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "IN", "document_no": details.get("document_no") or ""}
+        hist_rec = {"date": log_date, "time": datetime.now().strftime("%H:%M:%S"), "entry_timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "material": details["material"], "desc": details["desc"], "qty": quantity, "type": "IN", "document_no": details.get("document_no") or ""}
         self.history.insert(0, hist_rec)
         pd.DataFrame([hist_rec]).to_sql("history", self.conn, if_exists="append", index=False)
         return {"success": True, "message": "Material added successfully."}
@@ -969,136 +965,108 @@ class InventoryManager:
         try:
             raw_df = pd.read_excel(io.BytesIO(file_bytes))
             
-            qty_col = find_column(raw_df, "inward") or find_column(raw_df, "qty")
             date_col = find_column(raw_df, "date")
-            mat_col = find_column(raw_df, "material")
-            hard_col = find_column(raw_df, "hard") or find_column(raw_df, "remarks")
-            w_col = find_column(raw_df, "width") or find_column(raw_df, "dia")
-            t_col = find_column(raw_df, "thick")
-            rad_col = find_column(raw_df, "radius") or find_column(raw_df, "type")
-            moq_col = find_column(raw_df, "moq")
-            doc_col = find_column(raw_df, "document") or find_column(raw_df, "order") or find_column(raw_df, "bill") or find_column(raw_df, "invoice") or find_column(raw_df, "ref")
+            part_col = find_column(raw_df, "particulars") or find_column(raw_df, "item")
+            qty_col = find_column(raw_df, "quantity") or find_column(raw_df, "qty")
+            inv_col = find_column(raw_df, "invoice no") or find_column(raw_df, "voucher no") or find_column(raw_df, "document")
             
-            loc_col = find_column(raw_df, "loc") or find_column(raw_df, "position")
-            reorder_col = find_column(raw_df, "reorder")
-            lead_col = find_column(raw_df, "lead")
+            if not part_col or not qty_col:
+                return {"success": False, "message": "Could not find 'Particulars' or 'Quantity' columns."}
 
-            if not qty_col or not date_col or not mat_col or not doc_col:
-                return {"success": False, "message": "Could not find required columns (Date, Material, Inward Qty, Document/Order No) in Excel."}
+            if date_col: raw_df[date_col] = raw_df[date_col].ffill()
+            if inv_col: raw_df[inv_col] = raw_df[inv_col].ffill()
 
             today_str = datetime.now().strftime("%Y-%m-%d")
             processed_count, errors = 0, []
 
             successfully_processed_dates = set()
-            skipped_future_dates, skipped_unique_dates, skipped_duplicate_dates = set(), set(), set()
+            skipped_unique_dates, skipped_duplicate_dates = set(), set()
 
             locked_history_dates = {item["date"] for item in self.history if item.get("date")}
+            
             history_signatures = {
-                (item.get("date"), item.get("material"), item.get("desc"), item.get("qty"))
+                (item.get("date"), item.get("material"), item.get("desc"), item.get("qty"), item.get("document_no"))
                 for item in self.history if item.get("type") == "IN"
             }
 
             for index, row in raw_df.iterrows():
                 try:
-                    date_raw = row.get(date_col)
-                    mat_raw = row.get(mat_col)
                     qty_raw = row.get(qty_col)
-
-                    is_date_empty = pd.isna(date_raw) or str(date_raw).strip() == ""
-                    is_mat_empty = pd.isna(mat_raw) or str(mat_raw).strip() == ""
-                    is_qty_empty = pd.isna(qty_raw) or str(qty_raw).strip() == ""
-
-                    if is_date_empty and is_mat_empty and is_qty_empty:
-                        continue 
-
-                    if is_date_empty:
-                        errors.append(f"Row {index+2}: Date is compulsory.")
-                        continue
-                        
-                    action_date = today_str 
-                    if isinstance(date_raw, datetime): action_date = date_raw.strftime("%Y-%m-%d")
-                    else: 
-                        parsed_date = pd.to_datetime(str(date_raw).strip(), dayfirst=True, errors='coerce')
-                        if pd.isna(parsed_date):
-                            errors.append(f"Row {index+2}: Invalid Date '{date_raw}'. Skipped.")
-                            continue
-                        action_date = parsed_date.strftime("%Y-%m-%d")
-
-                    if action_date > today_str: 
-                        skipped_future_dates.add(action_date); continue 
-
-                    mat_raw_str = clean_text(mat_raw)
-                    if not mat_raw_str:
-                        errors.append(f"Row {index+2}: Material is compulsory.")
-                        continue
-                        
-                    if mat_raw_str in ["ALUMINIUM", "AL"]: mat_clean = "Aluminium"
-                    elif mat_raw_str == "BRASS": mat_clean = "Brass"
-                    elif mat_raw_str in ["CU", "COPPER"]: mat_clean = "CU"
-                    else:
-                        errors.append(f"Row {index+2}: Invalid Material '{mat_raw_str}'.")
-                        continue
-
-                    if is_qty_empty: continue
+                    if pd.isna(qty_raw) or str(qty_raw).strip() == "": continue
                     qty = _fmt_numeric(qty_raw)
                     if qty is None or qty <= 0: continue
 
-                    doc_raw = row.get(doc_col) if doc_col else ""
-                    if pd.isna(doc_raw) or str(doc_raw).strip() == "":
-                        errors.append(f"Row {index+2}: Document No is compulsory.")
+                    part_text = str(row.get(part_col)).strip().upper()
+                    if pd.isna(part_text) or part_text == "NAN" or part_text == "": continue
+
+                    mat_clean = None
+                    if "COPPER" in part_text or "CU" in part_text: mat_clean = "CU"
+                    elif "ALUMINIUM" in part_text or "AL" in part_text: mat_clean = "Aluminium"
+                    elif "BRASS" in part_text: mat_clean = "Brass"
+                    
+                    if not mat_clean: continue 
+
+                    width, thick = None, None
+                    match_2d = re.search(r"(\d+(?:\.\d+)?)\s*[xX\*]\s*(\d+(?:\.\d+)?)", part_text)
+                    if match_2d:
+                        width = float(match_2d.group(1))
+                        thick = float(match_2d.group(2))
+                    else:
+                        match_1d = re.search(r"(\d+(?:\.\d+)?)\s*(?:MM|mm)", part_text)
+                        if match_1d:
+                            width = float(match_1d.group(1))
+                            thick = 0.0 
+                    
+                    if width is None:
                         continue
+
+                    radius_val = "FR" if "FR" in part_text else "CR"
+                    hardness_val = "HALF HARD" if "HH" in part_text else "FULL HARD"
+
+                    date_raw = row.get(date_col)
+                    action_date = today_str 
+                    if pd.notna(date_raw):
+                        if isinstance(date_raw, datetime): action_date = date_raw.strftime("%Y-%m-%d")
+                        else: 
+                            parsed_date = pd.to_datetime(str(date_raw).strip(), dayfirst=True, errors='coerce')
+                            if not pd.isna(parsed_date): action_date = parsed_date.strftime("%Y-%m-%d")
+
+                    if action_date > today_str: continue 
+
+                    doc_raw = row.get(inv_col) if inv_col else ""
                     doc_val = _fmt_str(doc_raw)
+                    if not doc_val: doc_val = "UNKNOWN"
 
-                    w_raw = row.get(w_col) if w_col else ""
-                    t_raw = row.get(t_col) if t_col else ""
-
-                    if pd.isna(w_raw) or str(w_raw).strip() == "":
-                        errors.append(f"Row {index+2}: Width is compulsory (Enter 0 or NA if none).")
-                        continue
-                    if pd.isna(t_raw) or str(t_raw).strip() == "":
-                        errors.append(f"Row {index+2}: Thickness is compulsory (Enter 0 or NA if none).")
-                        continue
-
-                    width = _fmt_numeric(w_raw)
-                    thick = _fmt_numeric(t_raw)
-                    
-                    hardness_val = clean_text(row.get(hard_col)) or "REGULAR"
-                    rad_val = clean_text(row.get(rad_col))
-                    
-                    moq_val = _fmt_numeric(row.get(moq_col)) if moq_col else None
-                    loc_val = str(row.get(loc_col)).strip() if loc_col and pd.notna(row.get(loc_col)) else ""
-                    reorder_val = _fmt_numeric(row.get(reorder_col)) if reorder_col else None
-                    lead_val = str(row.get(lead_col)).strip() if lead_col and pd.notna(row.get(lead_col)) else ""
-
-                    desc = f"Hard:{hardness_val} | W:{width} T:{thick} Rad:{rad_val}"
+                    desc = f"Hard:{hardness_val} | W:{width} T:{thick} Rad:{radius_val}"
 
                     if action_date in locked_history_dates: 
-                        signature = (action_date, mat_clean, desc, qty)
+                        signature = (action_date, mat_clean, desc, qty, doc_val)
                         if signature in history_signatures: 
-                            skipped_duplicate_dates.add(action_date); continue 
+                            skipped_duplicate_dates.add(action_date)
+                            continue 
                         else: 
-                            skipped_unique_dates.add(action_date); continue 
+                            skipped_unique_dates.add(action_date)
+                            continue 
 
-                    result = self.add_material(mat_clean, qty, hardness_val, width, thick, rad_val, action_date, moq_val, doc_val, loc_val, reorder_val, lead_val, allow_new=True)
+                    result = self.add_material(mat_clean, qty, hardness_val, width, thick, radius_val, action_date, None, doc_val, "", None, "", allow_new=False)
 
                     if not result.get("success", True): errors.append(f"Row {index+2}: {result.get('message', 'Failed to process')}")
                     else:
                         processed_count += 1
                         successfully_processed_dates.add(action_date)
+
                 except Exception as e: errors.append(f"Row {index+2}: Failed to process - {str(e)}")
 
             if processed_count > 0: 
                 self.uploaded_dates.update(successfully_processed_dates)
                 pd.DataFrame({"date": list(successfully_processed_dates)}).to_sql("tally_dates", self.conn, if_exists="append", index=False)
 
-            if skipped_future_dates:
-                future_list = sorted(list(skipped_future_dates))
-                errors.append(f"Skipped rows with future date(s): {', '.join(future_list[:3])}")
             if skipped_unique_dates:
                 unique_list = sorted(list(skipped_unique_dates))
-                errors.append(f"Orders for date(s) {', '.join(unique_list[:3])} clashing with a previous upload. Add manually.")
+                errors.append(f"Although the order is unique, the date clashes for {', '.join(unique_list[:3])}. Add manually.")
+            
             if skipped_duplicate_dates:
-                errors.append(f"Duplicate entries detected.")
+                errors.append(f"Duplicate order detected.")
 
             return {"success": True, "processed": processed_count, "errors": errors}
         except Exception as e: return {"success": False, "message": f"Failed to read file: {str(e)}"}

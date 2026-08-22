@@ -55,3 +55,9 @@ class MasterSaveReq(BaseModel):
 class MasterDeleteReq(BaseModel):
     admin_password: str
     row_id: int
+    
+
+
+
+
+
