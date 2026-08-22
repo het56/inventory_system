@@ -213,8 +213,8 @@ def export_excel(material: str):
     return StreamingResponse(output, headers=headers, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 @router.get("/api/report/monthly")
-def get_monthly_report_json(year: Optional[int] = None, month: Optional[int] = None):
-    return inventory.get_monthly_report(year, month)
+def api_get_monthly_report(year: int = None, month: int = None, start_date: str = None, end_date: str = None):
+    return inventory.get_monthly_report(target_year=year, target_month=month, start_date=start_date, end_date=end_date)
 
 @router.post("/api/verify-admin")
 def verify_admin(req: PasswordRequest):
