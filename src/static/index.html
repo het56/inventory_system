@@ -834,23 +834,37 @@
         // ==========================================
         function viewItemHistory(rowStr) {
             const row = JSON.parse(decodeURIComponent(rowStr));
-            openReportHistory(row.hardness || row.Hardness, row.width || row.Width, row.thickness || row.Thickness, row.radius || row.Radius, '', '', '');
+            // FIX 1: Use ?? (nullish coalescing) instead of || (logical OR) so 0 doesn't become undefined
+            const h = row.hardness ?? row.Hardness;
+            const w = row.width ?? row.Width;
+            const t = row.thickness ?? row.Thickness;
+            const r = row.radius ?? row.Radius;
+            
+            // FIX 2: Pass currentViewTable explicitly so we don't lose track of Aluminium/Brass
+            openReportHistory(currentViewTable, h, w, t, r, '', '', '');
         }
 
-        function openReportHistory(h, w, t, r, startDate, endDate, flow) {
-            currentViewTable = currentReportMat;
+        function openReportHistory(mat, h, w, t, r, startDate, endDate, flow) {
             const formatText = (val) => (val === null || val === undefined || val === '-') ? "NA" : String(val).trim().toUpperCase();
 
-            let titleDesc = `${currentViewTable} | Hard:${h || 'REGULAR'} | W:${formatPrecision(w)} T:${formatPrecision(t)} Rad:${r || 'NA'}`;
+            let titleDesc = `${mat} | Hard:${h || 'REGULAR'} | W:${formatPrecision(w)} T:${formatPrecision(t)} Rad:${r || 'NA'}`;
             document.getElementById('modal-stock-title').innerText = titleDesc;
             
-            let matData = currentTableData.find(x => formatText(x.hardness)==formatText(h) && formatPrecision(x.width)==formatPrecision(w) && formatPrecision(x.thickness)==formatPrecision(t) && formatText(x.radius)==formatText(r));
-            let currentBal = matData ? formatPrecision(matData.balance) : '-';
+            let currentBal = '-';
+            if (fullReportData && fullReportData.sheets && fullReportData.sheets[mat] && document.getElementById('view-report').classList.contains('hidden-view') === false) {
+                 let repData = fullReportData.sheets[mat].find(x => formatText(x.Hardness)==formatText(h) && formatPrecision(x.Width)==formatPrecision(w) && formatPrecision(x.Thickness)==formatPrecision(t) && formatText(x.Radius)==formatText(r));
+                 if (repData) currentBal = formatPrecision(repData['Total Bal']);
+            } else if (currentTableData.length > 0) {
+                 let dashData = currentTableData.find(x => formatText(x.hardness)==formatText(h) && formatPrecision(x.width)==formatPrecision(w) && formatPrecision(x.thickness)==formatPrecision(t) && formatText(x.radius)==formatText(r));
+                 if (dashData) currentBal = formatPrecision(dashData.balance);
+            }
+            
             document.getElementById('modal-stock-balance').innerText = `Current Available Balance: ${currentBal} kg`;
 
             modalHistoryData = fullHistoryData.filter(hist => {
-                if (hist.material !== currentViewTable) return false;
+                if (hist.material !== mat) return false;
                 
+                // FIXED: Put your working Regex logic back! No more hallucinated 'parseDesc' function.
                 let h_hard = "REGULAR", h_w = "-", h_t = "-", h_rad = "NA";
                 if (hist.desc) {
                     const hMatch = hist.desc.match(/Hard:([^ |]+)/);
@@ -878,6 +892,8 @@
             applyModalFilters();
             document.getElementById('stock-history-modal').classList.remove('hidden');
         }
+            
+          
 
         function applyModalFilters() {
             const startDate = document.getElementById('modal-start-date').value;
@@ -1327,11 +1343,13 @@
                     let inClass = inVal ? 'text-green-700 font-black bg-green-50' : 'text-gray-300';
                     let outClass = outVal ? 'text-red-700 font-black bg-red-50' : 'text-gray-300';
                     
-                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass} ${inVal ? 'cursor-pointer hover:bg-green-100 hover:underline' : ''}" onclick="openReportHistory('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'IN')" title="View inward history for this day">${inVal || '-'}</td>`;
-                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass} ${outVal ? 'cursor-pointer hover:bg-red-100 hover:underline' : ''}" onclick="openReportHistory('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'OUT')" title="View outward history for this day">${outVal || '-'}</td>`;
+                    // Added currentReportMat as the first argument
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass} ${inVal ? 'cursor-pointer hover:bg-green-100 hover:underline' : ''}" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'IN')" title="View inward history for this day">${inVal || '-'}</td>`;
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass} ${outVal ? 'cursor-pointer hover:bg-red-100 hover:underline' : ''}" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'OUT')" title="View outward history for this day">${outVal || '-'}</td>`;
                 });
                 
-                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 z-10 text-center cursor-pointer hover:bg-blue-100 hover:underline" onclick="openReportHistory('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '', '', '')" title="Click to view full history">${formatPrecision(row['Total Bal'])}</td></tr>`;
+                // Added currentReportMat as the first argument
+                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 z-10 text-center cursor-pointer hover:bg-blue-100 hover:underline" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '', '', '')" title="Click to view full history">${formatPrecision(row['Total Bal'])}</td></tr>`;
                 tbody.innerHTML += tr;
             });
         }
