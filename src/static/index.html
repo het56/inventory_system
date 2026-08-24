@@ -293,14 +293,13 @@
             </div>
         </div>
 
-        <!-- VIEW 3: MONTHLY REPORT (UPGRADED WITH CUSTOM DATE FILTERS & PDF EXPORT) -->
+        <!-- VIEW 3: MONTHLY REPORT -->
         <div id="view-report" class="view-section hidden-view flex flex-col p-6 gap-6 w-full fade-in">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex justify-between items-center shrink-0 flex-wrap gap-4">
                 <div>
                     <div class="flex items-center flex-wrap gap-3">
                         <h2 class="text-2xl font-black text-gray-800">Filtered Ledger</h2>
                         
-                        <!-- NEW CUSTOM DATE RANGE PICKER (Replaces the Month Picker!) -->
                         <div class="flex items-center gap-2 ml-4 bg-gray-50 p-1.5 rounded-lg border border-gray-200 shadow-sm">
                             <span class="text-xs font-bold text-gray-500 pl-2">From:</span>
                             <input type="date" id="report-start-date" onchange="loadMonthlyReport()" class="border border-gray-300 rounded px-2 py-1 text-xs font-bold text-gray-700 bg-white focus:ring-blue-500 cursor-pointer">
@@ -824,7 +823,7 @@
                                 View Log
                             </button>
                        </td>`;
-                       
+                        
                 tr += '</tr>'; tbody.innerHTML += tr;
             });
         }
@@ -834,28 +833,27 @@
         // ==========================================
         function viewItemHistory(rowStr) {
             const row = JSON.parse(decodeURIComponent(rowStr));
-            // FIX 1: Use ?? (nullish coalescing) instead of || (logical OR) so 0 doesn't become undefined
             const h = row.hardness ?? row.Hardness;
             const w = row.width ?? row.Width;
             const t = row.thickness ?? row.Thickness;
-            const r = row.radius ?? row.Radius;
+            const r = row.radius ?? row.Radius ?? row.type;
             
-            // FIX 2: Pass currentViewTable explicitly so we don't lose track of Aluminium/Brass
             openReportHistory(currentViewTable, h, w, t, r, '', '', '');
         }
 
         function openReportHistory(mat, h, w, t, r, startDate, endDate, flow) {
-            const formatText = (val) => (val === null || val === undefined || val === '-') ? "NA" : String(val).trim().toUpperCase();
+            const formatText = (val) => (val === null || val === undefined || val === '-' || val === '') ? "NA" : String(val).trim().toUpperCase();
+            const parseNum = (val) => { let n = parseFloat(val); return isNaN(n) ? 0 : n; };
 
             let titleDesc = `${mat} | Hard:${h || 'REGULAR'} | W:${formatPrecision(w)} T:${formatPrecision(t)} Rad:${r || 'NA'}`;
             document.getElementById('modal-stock-title').innerText = titleDesc;
             
             let currentBal = '-';
             if (fullReportData && fullReportData.sheets && fullReportData.sheets[mat] && document.getElementById('view-report').classList.contains('hidden-view') === false) {
-                 let repData = fullReportData.sheets[mat].find(x => formatText(x.Hardness)==formatText(h) && formatPrecision(x.Width)==formatPrecision(w) && formatPrecision(x.Thickness)==formatPrecision(t) && formatText(x.Radius)==formatText(r));
+                 let repData = fullReportData.sheets[mat].find(x => formatText(x.Hardness)==formatText(h) && parseNum(x.Width)==parseNum(w) && parseNum(x.Thickness)==parseNum(t) && formatText(x.Radius)==formatText(r));
                  if (repData) currentBal = formatPrecision(repData['Total Bal']);
             } else if (currentTableData.length > 0) {
-                 let dashData = currentTableData.find(x => formatText(x.hardness)==formatText(h) && formatPrecision(x.width)==formatPrecision(w) && formatPrecision(x.thickness)==formatPrecision(t) && formatText(x.radius)==formatText(r));
+                 let dashData = currentTableData.find(x => formatText(x.hardness)==formatText(h) && parseNum(x.width)==parseNum(w) && parseNum(x.thickness)==parseNum(t) && formatText(x.radius)==formatText(r));
                  if (dashData) currentBal = formatPrecision(dashData.balance);
             }
             
@@ -864,25 +862,25 @@
             modalHistoryData = fullHistoryData.filter(hist => {
                 if (hist.material !== mat) return false;
                 
-                // FIXED: Put your working Regex logic back! No more hallucinated 'parseDesc' function.
-                let h_hard = "REGULAR", h_w = "-", h_t = "-", h_rad = "NA";
+                let h_hard = "REGULAR", h_w = 0, h_t = 0, h_rad = "NA";
                 if (hist.desc) {
-                    const hMatch = hist.desc.match(/Hard:([^ |]+)/);
-                    const wMatch = hist.desc.match(/W:([^ |]+)/);
-                    const tMatch = hist.desc.match(/T:([^ |]+)/);
-                    const rMatch = hist.desc.match(/Rad:([^ |]+)/);
-                    if(hMatch) h_hard = hMatch[1];
-                    if(wMatch) h_w = formatPrecision(wMatch[1]);
-                    if(tMatch) h_t = formatPrecision(tMatch[1]);
-                    if(rMatch) h_rad = rMatch[1];
+                    const hMatch = hist.desc.match(/Hard:(.*?)\s*\|\s*W:/);
+                    const wMatch = hist.desc.match(/W:(.*?)\s*T:/);
+                    const tMatch = hist.desc.match(/T:(.*?)\s*Rad:/);
+                    const rMatch = hist.desc.match(/Rad:(.*)/);
+                    
+                    if(hMatch) h_hard = formatText(hMatch[1]) === "NA" ? "REGULAR" : formatText(hMatch[1]);
+                    if(wMatch) h_w = parseNum(wMatch[1]);
+                    if(tMatch) h_t = parseNum(tMatch[1]);
+                    if(rMatch) h_rad = formatText(rMatch[1]);
                 }
                 
-                const row_hard = formatText(h) || 'REGULAR';
-                const row_w = formatPrecision(w);
-                const row_t = formatPrecision(t);
-                const row_rad = formatText(r) || 'NA';
+                const row_hard = formatText(h) === "NA" ? "REGULAR" : formatText(h);
+                const row_w_num = parseNum(w);
+                const row_t_num = parseNum(t);
+                const row_rad_val = formatText(r);
                 
-                return h_hard === row_hard && h_w === row_w && h_t === row_t && h_rad === row_rad;
+                return h_hard === row_hard && h_w === row_w_num && h_t === row_t_num && h_rad === row_rad_val;
             });
 
             document.getElementById('modal-start-date').value = startDate || '';
@@ -892,8 +890,8 @@
             applyModalFilters();
             document.getElementById('stock-history-modal').classList.remove('hidden');
         }
-            
-          
+
+        
 
         function applyModalFilters() {
             const startDate = document.getElementById('modal-start-date').value;
@@ -1068,16 +1066,18 @@
                         entryDateHtml = `<div class="font-mono text-purple-700 font-bold">${parts[0]}</div><div class="font-mono text-purple-400 text-xs">${parts[1] || ''}</div>`;
                     }
 
+                    // FIXED Regex mapping for main history table as well
                     let h_hard = "-", h_w = "-", h_t = "-", h_rad = "-";
                     if (item.desc) {
-                        const hMatch = item.desc.match(/Hard:([^ |]+)/);
-                        const wMatch = item.desc.match(/W:([^ |]+)/);
-                        const tMatch = item.desc.match(/T:([^ |]+)/);
-                        const rMatch = item.desc.match(/Rad:([^ |]+)/);
-                        if(hMatch) h_hard = hMatch[1];
-                        if(wMatch) h_w = formatPrecision(wMatch[1]);
-                        if(tMatch) h_t = formatPrecision(tMatch[1]);
-                        if(rMatch) h_rad = rMatch[1];
+                        const hMatch = item.desc.match(/Hard:(.*?)\s*\|\s*W:/);
+                        const wMatch = item.desc.match(/W:(.*?)\s*T:/);
+                        const tMatch = item.desc.match(/T:(.*?)\s*Rad:/);
+                        const rMatch = item.desc.match(/Rad:(.*)/);
+                        
+                        if(hMatch) h_hard = hMatch[1].trim();
+                        if(wMatch) h_w = formatPrecision(wMatch[1].trim());
+                        if(tMatch) h_t = formatPrecision(tMatch[1].trim());
+                        if(rMatch) h_rad = rMatch[1].trim() || "NA";
                     }
 
                     fullHistoryBody.innerHTML += `
@@ -1137,10 +1137,12 @@
                         const docHtml = (item.document_no && item.document_no !== '-') ? `<span class="text-[10px] text-blue-600 font-bold ml-2">#${item.document_no}</span>` : '';
 
                         let cleanDesc = item.desc;
-                        const wMatch = item.desc.match(/W:([^ |]+)/);
-                        const tMatch = item.desc.match(/T:([^ |]+)/);
-                        if (wMatch) cleanDesc = cleanDesc.replace(`W:${wMatch[1]}`, `W:${formatPrecision(wMatch[1])}`);
-                        if (tMatch) cleanDesc = cleanDesc.replace(`T:${tMatch[1]}`, `T:${formatPrecision(tMatch[1])}`);
+                        
+                        // FIXED replacement targeting for the mini log
+                        const wMatch = item.desc.match(/W:(.*?)\s*T:/);
+                        const tMatch = item.desc.match(/T:(.*?)\s*Rad:/);
+                        if (wMatch) cleanDesc = cleanDesc.replace(`W:${wMatch[1]}`, `W:${formatPrecision(wMatch[1].trim())} `);
+                        if (tMatch) cleanDesc = cleanDesc.replace(`T:${tMatch[1]}`, `T:${formatPrecision(tMatch[1].trim())} `);
 
                         miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${cleanDesc}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)} kg</div></div>`;
                     });
@@ -1224,7 +1226,6 @@
             if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) { alert("No data to export"); return; }
 
             const { jsPDF } = window.jspdf; 
-            // A3 Landscape because tables with custom dates get extremely wide!
             const doc = new jsPDF('l', 'pt', 'a3'); 
             const start = document.getElementById('report-start-date').value;
             const end = document.getElementById('report-end-date').value;
@@ -1343,12 +1344,10 @@
                     let inClass = inVal ? 'text-green-700 font-black bg-green-50' : 'text-gray-300';
                     let outClass = outVal ? 'text-red-700 font-black bg-red-50' : 'text-gray-300';
                     
-                    // Added currentReportMat as the first argument
                     tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass} ${inVal ? 'cursor-pointer hover:bg-green-100 hover:underline' : ''}" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'IN')" title="View inward history for this day">${inVal || '-'}</td>`;
                     tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass} ${outVal ? 'cursor-pointer hover:bg-red-100 hover:underline' : ''}" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'OUT')" title="View outward history for this day">${outVal || '-'}</td>`;
                 });
                 
-                // Added currentReportMat as the first argument
                 tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 z-10 text-center cursor-pointer hover:bg-blue-100 hover:underline" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '', '', '')" title="Click to view full history">${formatPrecision(row['Total Bal'])}</td></tr>`;
                 tbody.innerHTML += tr;
             });
@@ -1484,12 +1483,17 @@
                 resultsDiv.classList.remove('hidden');
                 
                 if (res.ok) {
-                    resultsDiv.innerHTML = `<div class="p-4 bg-purple-50 border border-purple-200 rounded-lg text-purple-800 font-bold shadow-sm">✅ Master Database Successfully Initialized!</div>`;
+                    let alertHtml = `<div class="p-4 bg-purple-50 border border-purple-200 rounded-lg text-purple-800 font-bold shadow-sm">✅ Master Database Successfully Initialized!`;
+                    if (result.message.includes("Warnings:")) {
+                        alertHtml += `<br><span class="text-sm font-medium text-orange-700 mt-2 block">${result.message}</span>`;
+                    }
+                    alertHtml += `</div>`;
+                    resultsDiv.innerHTML = alertHtml;
                     await fetchDashboardData(); 
                     fileInput.value = ''; 
                     await loadMasterEditor(currentEditMat); 
                 } else { 
-                    resultsDiv.innerHTML = `<div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 font-bold shadow-sm">Error: ${result.detail}</div>`; 
+                    resultsDiv.innerHTML = `<div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 font-bold shadow-sm">Error: ${result.message || result.detail}</div>`; 
                     hideLoader();
                 }
             } catch (err) { 
