@@ -589,7 +589,16 @@ class InventoryManager:
                     if mat_clean == "Brass":
                         radius_val = "NA"
                     else:
-                        radius_val = "FR" if "FR" in part_text else "CR"
+                        if "HEX" in part_text:
+                            radius_val = "HEX"
+                        elif "PIPE" in part_text:
+                            radius_val = "PIPE"
+                        elif "DIA" in part_text or "ROD" in part_text:
+                            radius_val = "DIA"
+                        elif "FR" in part_text:
+                            radius_val = "FR"
+                        else:
+                            radius_val = "CR"
 
                     hardness_val = "FH" if ("FH" in part_text or "FULL HARD" in part_text) else "HH"
 
