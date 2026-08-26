@@ -201,10 +201,13 @@
                             <div id="field-radius">
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Radius</label>
                                 <select id="use-radius" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner font-semibold text-gray-800 cursor-pointer">
-                                    <option value="CR">CR</option>
-                                    <option value="FR">FR</option>
-                                    <option value="NA">NA</option>
-                                </select>
+    <option value="CR">CR</option>
+    <option value="FR">FR</option>
+    <option value="DIA">DIA / ROD</option>
+    <option value="HEX">HEX</option>
+    <option value="PIPE">PIPE</option>
+    <option value="NA">NA</option>
+</select>
                             </div>
                         </div>
 
@@ -350,7 +353,7 @@
                 <div class="mb-8 text-left bg-blue-50 p-5 rounded-xl border border-blue-100 shadow-sm">
                     <h3 class="text-sm font-black text-blue-800 mb-2 uppercase tracking-wide">Naming Rules & Defaults</h3>
                     <ul class="text-xs text-blue-700 space-y-1.5 list-disc list-inside ml-2 font-medium">
-                        <li><strong>Radius:</strong> If the material is Full Radius, explicitly write <strong>FR</strong>. Otherwise, it will default to <strong>CR</strong>. <span class="opacity-75">(Brass ignores this and defaults to NA)</span>.</li>
+                        <li><strong>Radius/Shape:</strong> Use <strong>FR</strong>, <strong>HEX</strong>, <strong>PIPE</strong>, or <strong>DIA</strong> (or <strong>ROD</strong>). Otherwise defaults to <strong>CR</strong>. <span class="opacity-75">(Brass ignores this and defaults to NA)</span>.</li>
                         <li><strong>Hardness:</strong> If the material is Full Hard, explicitly write <strong>FH</strong>. Otherwise, it will default to <strong>HH</strong>.</li>
                     </ul>
                     <div class="mt-3 pt-3 border-t border-blue-200/60">
@@ -849,14 +852,37 @@
         // ==========================================
         // INDIVIDUAL ITEM HISTORY MODAL LOGIC 
         // ==========================================
-        function viewItemHistory(rowStr) {
+        // UPDATED: Navigates directly to the Monthly Sheet and filters down to the clicked item
+        async function viewItemHistory(rowStr) {
             const row = JSON.parse(decodeURIComponent(rowStr));
-            const h = row.hardness ?? row.Hardness;
-            const w = row.width ?? row.Width;
-            const t = row.thickness ?? row.Thickness;
-            const r = row.radius ?? row.Radius ?? row.type;
+            const h = row.hardness !== undefined ? row.hardness : row.Hardness;
+            const w = row.width !== undefined ? row.width : row.Width;
+            const t = row.thickness !== undefined ? row.thickness : row.Thickness;
+            const r = row.radius !== undefined ? row.radius : row.Radius;
             
-            openReportHistory(currentViewTable, h, w, t, r, '', '', '');
+            // 1. Visually switch the navigation bar and screen to the "Monthly Sheet"
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden-view'));
+            document.getElementById('view-report').classList.remove('hidden-view');
+            
+            document.querySelectorAll('.nav-link').forEach(link => { 
+                link.classList.remove('text-blue-600', 'text-purple-600', 'border-blue-600'); 
+                link.classList.add('text-gray-500', 'border-transparent'); 
+            });
+            const activeNav = document.getElementById('nav-report');
+            activeNav.classList.remove('text-gray-500', 'border-transparent');
+            activeNav.classList.add('text-blue-600', 'border-blue-600');
+
+            // 2. Tell the Monthly Sheet to use the material we are currently looking at (CU/AL/BR)
+            currentReportMat = currentViewTable;
+
+            // 3. Wait for the server to fetch the latest Monthly Ledger data
+            await loadMonthlyReport();
+
+            // 4. Force the Monthly Table to render for the correct material
+            loadReportTable(currentReportMat);
+
+            // 5. Automatically type the item dimensions into the Filter boxes
+            filterReportToItem(h, w, t, r);
         }
 
         function openReportHistory(mat, h, w, t, r, startDate, endDate, flow) {
