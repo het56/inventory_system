@@ -87,7 +87,7 @@ def verify_admin(req: PasswordRequest):
 @router.post("/api/use/{material}")
 def consume_material(material: str, req: TransactionRequest):
     try:
-        res = inventory.use_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date)
+        res = inventory.use_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date, req.remark)
         if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
         return res
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
@@ -95,7 +95,7 @@ def consume_material(material: str, req: TransactionRequest):
 @router.post("/api/add/{material}")
 def add_material(material: str, req: TransactionRequest):
     try:
-        res = inventory.add_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date, None, req.document_no)
+        res = inventory.add_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date, None, req.document_no, "", None, "", False, req.remark)
         if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
         return res
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
