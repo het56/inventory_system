@@ -378,6 +378,7 @@
                         </select>
 
                         <button onclick="exportHistoryExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Excel</button>
+                        <button onclick="exportHistoryPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ PDF</button>
                     </div>
                 </div>
                 
@@ -747,13 +748,13 @@
             tbody.innerHTML = '';
 
             if (currentHistoryTab === 'core') {
-                head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-purple-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Material</th><th class="px-5 py-3">Hardness</th><th class="px-5 py-3">Width</th><th class="px-5 py-3">Thickness</th><th class="px-5 py-3">Radius</th><th class="px-5 py-3 text-right">Quantity</th>';
+                head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-purple-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Material</th><th class="px-5 py-3">Hardness</th><th class="px-5 py-3">Width</th><th class="px-5 py-3">Thickness</th><th class="px-5 py-3">Radius</th><th class="px-5 py-3">Remark</th><th class="px-5 py-3 text-right">Quantity</th>';
             } else {
                 head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-emerald-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Item No</th><th class="px-5 py-3">Material</th><th class="px-5 py-3">Make</th><th class="px-5 py-3 text-right">Quantity</th>';
             }
 
             if(!historyArray || historyArray.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" class="px-6 py-8 text-center text-gray-400 font-medium">No transactions found matching your filters.</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="${currentHistoryTab === 'core' ? '11' : '8'}" class="px-6 py-8 text-center text-gray-400 font-medium">No transactions found matching your filters.</td></tr>`;
                 return;
             }
 
@@ -771,17 +772,25 @@
                 }
 
                 if (currentHistoryTab === 'core') {
-                    let h_hard = "-", h_w = "-", h_t = "-", h_rad = "-";
+                    let h_hard = "-", h_w = "-", h_t = "-", h_rad = "-", h_rem = "-";
                     let cleanDesc = item.desc || "";
                     if (cleanDesc) {
-                        const hMatch = cleanDesc.match(/Hard:(.*?)\s*\|\s*W:/); const wMatch = cleanDesc.match(/W:(.*?)\s*T:/);
-                        const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/); const rMatch = cleanDesc.match(/Rad:(.*)/);
+                        const hMatch = cleanDesc.match(/Hard:(.*?)\s*\|\s*W:/); 
+                        const wMatch = cleanDesc.match(/W:(.*?)\s*T:/);
+                        const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/); 
+                        const rMatch = cleanDesc.match(/Rad:(.*?)(?:\s*\|\s*Rem:|$)/); // Isolates radius from remark
+                        const remMatch = cleanDesc.match(/Rem:(.*)/); // Extracts remark
+
                         if(hMatch && hMatch[1]) h_hard = hMatch[1].trim(); 
                         if(wMatch && wMatch[1]) h_w = formatPrecision(wMatch[1].trim()); 
                         if(tMatch && tMatch[1]) h_t = formatPrecision(tMatch[1].trim()); 
                         if(rMatch && rMatch[1]) h_rad = rMatch[1].trim() || "NA";
+                        if(remMatch && remMatch[1]) h_rem = remMatch[1].trim();
                     }
-                    tbody.innerHTML += `<tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-purple-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-gray-800">${item.material || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_hard}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_w}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_t}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_rad}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)} kg</td></tr>`;
+                    
+                    let remarkHtml = h_rem !== "-" ? `<span class="text-red-600 font-bold">${h_rem}</span>` : `<span class="text-gray-300">-</span>`;
+
+                    tbody.innerHTML += `<tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-purple-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-gray-800">${item.material || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_hard}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_w}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_t}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_rad}</td><td class="px-5 py-4 text-sm">${remarkHtml}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)} kg</td></tr>`;
                 } else {
                     tbody.innerHTML += `<tr class="hover:bg-emerald-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-emerald-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-emerald-800">${item.item || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${item.material || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-600">${item.make || '-'}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)}</td></tr>`;
                 }
@@ -807,7 +816,58 @@
                         </tr>
                     `;
                 });
-            } catch(e) {}
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+
+        function exportHistoryExcel() {
+            const tableRows = document.querySelectorAll('#full-history-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) return alert("No data to export.");
+            
+            let csv = "";
+            if (currentHistoryTab === 'core') {
+                csv = "Action Date,Entry Date,Flow,Document No,Material,Hardness,Width,Thickness,Radius,Remark,Quantity\n";
+            } else {
+                csv = "Action Date,Entry Date,Flow,Document No,Item No,Material,Make,Quantity\n";
+            }
+
+            tableRows.forEach(tr => {
+                const cols = tr.querySelectorAll('td'); 
+                if (cols.length < 8) return; 
+                let rowArray = []; 
+                cols.forEach(col => { 
+                    let text = col.innerText.trim().replace(/\n/g, ' '); 
+                    rowArray.push(`"${text === '-' ? '' : text}"`); 
+                });
+                csv += rowArray.join(',') + "\n";
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a'); 
+            a.href = window.URL.createObjectURL(blob); 
+            a.download = `Transaction_History_${currentHistoryTab}_${new Date().toISOString().split('T')[0]}.csv`; 
+            a.click();
+        }
+
+        function exportHistoryPDF() {
+            const tableRows = document.querySelectorAll('#full-history-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) return alert("No data to export.");
+            
+            const { jsPDF } = window.jspdf; 
+            const doc = new jsPDF('l', 'pt', 'a4'); 
+            doc.text(`Transaction History - ${currentHistoryTab.toUpperCase()} (${new Date().toLocaleDateString()})`, 14, 20);
+            
+            const table = document.getElementById('full-history-body').parentElement;
+            doc.autoTable({ 
+                html: table, 
+                startY: 30, 
+                theme: 'striped', 
+                headStyles: { fillColor: currentHistoryTab === 'core' ? [107, 33, 168] : [4, 120, 87] }, 
+                styles: { fontSize: 8, cellPadding: 3, overflow: 'linebreak' } 
+            });
+            doc.save(`Transaction_History_${currentHistoryTab}_${new Date().toISOString().split('T')[0]}.pdf`);
         }
 
         function exportDailyBalExcel() {

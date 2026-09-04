@@ -522,6 +522,7 @@ def delete_raw_master_row(req: MasterDeleteReq):
     return res
 
 @router.get("/api/history/daily-balances")
+@router.get("/api/history/daily-balances")
 def get_daily_balances(days: int = 30):
     # 1. Get current live balances
     core_summary = inventory.get_summary()
@@ -549,13 +550,13 @@ def get_daily_balances(days: int = 30):
     for i in range(days):
         target_date = (today - timedelta(days=i)).strftime("%Y-%m-%d")
         
-        # Save the balance for the current target date
+        # Save the balance for the current target date, PREVENTING NEGATIVE NUMBERS
         daily_records.append({
             "date": target_date,
-            "CU": round(running_bal["CU"], 3),
-            "Aluminium": round(running_bal["Aluminium"], 3),
-            "Brass": round(running_bal["Brass"], 3),
-            "Raw": round(running_bal["Raw"], 3)
+            "CU": max(0.0, round(running_bal["CU"], 3)),
+            "Aluminium": max(0.0, round(running_bal["Aluminium"], 3)),
+            "Brass": max(0.0, round(running_bal["Brass"], 3)),
+            "Raw": max(0.0, round(running_bal["Raw"], 3))
         })
 
         # Reverse engineering: Undo the transactions of the current target date 
