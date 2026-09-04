@@ -43,6 +43,7 @@ class TransactionRequest(BaseModel):
     location: Optional[str] = ""
     reorder_level: Optional[float] = None
     lead_time: Optional[str] = ""
+    remark: Optional[str] = ""
 
 class PasswordRequest(BaseModel):
     password: str
