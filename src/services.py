@@ -442,11 +442,12 @@ class InventoryManager:
         m_dims = (m_w1 & m_t1) | (m_w2 & m_t2)
         return m_h & m_r & m_dims
 
-    def use_material(self, material, quantity, hardness="REGULAR", width=None, thickness=None, radius=None, action_date=None):
+    def use_material(self, material, quantity, hardness="REGULAR", width=None, thickness=None, radius=None, action_date=None, remark=None):
         df = self.inventory[material]
         mask = self._match_universal(df, hardness, width, thickness, radius)
         
         desc = f"Hard:{clean_text(hardness) or 'REGULAR'} | W:{_fmt_numeric(width)} T:{_fmt_numeric(thickness)} Rad:{clean_text(radius)}"
+        if remark: desc += f" | Rem:{remark.strip()}"
         return self._consume(df, df.index[mask], quantity, {"material": material, "desc": desc}, action_date)
 
     def _consume(self, df, matching_rows, quantity, details, action_date):
@@ -489,7 +490,7 @@ class InventoryManager:
         
         return {"success": True, "message": "Material deducted successfully.", "is_low_stock": is_low_stock, "remaining": remaining_bal}
 
-    def add_material(self, material, quantity, hardness="REGULAR", width=None, thickness=None, radius=None, action_date=None, moq=None, document_no=None, location="", reorder_level=None, lead_time="", allow_new=False):
+    def add_material(self, material, quantity, hardness="REGULAR", width=None, thickness=None, radius=None, action_date=None, moq=None, document_no=None, location="", reorder_level=None, lead_time="", allow_new=False, remark=None):
         df = self.inventory[material]
         mask = self._match_universal(df, hardness, width, thickness, radius)
         h = clean_text(hardness) or "REGULAR"
@@ -499,6 +500,7 @@ class InventoryManager:
         
         new_row = {"document_no": document_no, "hardness": h, "width": w, "thickness": t, "radius": r, "location": location, "reorder_level": reorder_level, "lead_time": lead_time, "moq": moq if moq is not None else "", "balance": 0.0}
         desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
+        if remark: desc += f" | Rem:{remark.strip()}"
         return self._add_stock(material, mask, new_row, quantity, {"material": material, "desc": desc, "document_no": document_no}, action_date, allow_new)
 
     def _add_stock(self, df_key, mask, new_row_dict, quantity, details, action_date, allow_new=False):
@@ -591,6 +593,9 @@ class InventoryManager:
                     else:
                         if "HEX" in part_text:
                             radius_val = "HEX"
+                        elif "WIRE" in part_text:        # <--- ADD THIS
+                            radius_val = "WIRE"
+
                         elif "PIPE" in part_text:
                             radius_val = "PIPE"
                         elif "DIA" in part_text or "ROD" in part_text:
