@@ -31,35 +31,28 @@
     <!-- INDIVIDUAL STOCK HISTORY MODAL -->
     <div id="stock-history-modal" class="hidden fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden">
-            
             <div class="p-6 border-b flex justify-between items-center bg-gray-50/50 flex-wrap gap-4 shrink-0">
                 <div>
                     <h2 class="text-xl font-black text-gray-800">Item History Ledger</h2>
                     <p class="text-sm text-blue-600 font-bold mt-1" id="modal-stock-title">Item Details</p>
                     <p class="text-sm text-gray-800 font-black mt-2 bg-blue-50 px-3 py-1 inline-block rounded border border-blue-100" id="modal-stock-balance">Current Balance: 0 kg</p>
                 </div>
-                
                 <div class="flex items-center gap-3 bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex-wrap">
                     <span class="text-xs font-bold text-gray-500 pl-2">Filter:</span>
                     <input type="date" id="modal-start-date" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold text-gray-700 bg-gray-50 focus:ring-blue-500" onchange="applyModalFilters()">
                     <span class="text-xs text-gray-400 font-bold">to</span>
                     <input type="date" id="modal-end-date" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold text-gray-700 bg-gray-50 focus:ring-blue-500" onchange="applyModalFilters()">
-                    
                     <select id="modal-flow-type" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold text-gray-700 bg-gray-50 focus:ring-blue-500" onchange="applyModalFilters()">
                         <option value="">All Flow</option>
                         <option value="IN">Inward (+)</option>
                         <option value="OUT">Outward (-)</option>
                     </select>
-
                     <div class="h-6 w-px bg-gray-300 mx-1"></div>
-                    
                     <button onclick="exportModalExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-lg transition">↓ Excel</button>
                     <button onclick="exportModalPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg transition">↓ PDF</button>
-                    
                     <button onclick="closeStockHistoryModal()" class="text-gray-400 hover:text-red-600 transition font-black text-2xl leading-none ml-2 bg-gray-100 w-8 h-8 rounded-full flex items-center justify-center">&times;</button>
                 </div>
             </div>
-
             <div class="overflow-y-auto scroller flex-1 p-0 bg-white">
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-gray-100 shadow-sm sticky top-0 z-10 border-b border-gray-200">
@@ -71,9 +64,7 @@
                             <th class="px-6 py-3 text-right bg-gray-100">Quantity</th>
                         </tr>
                     </thead>
-                    <tbody id="modal-history-body" class="divide-y divide-gray-100 bg-white">
-                        <!-- History Rows Injected Here -->
-                    </tbody>
+                    <tbody id="modal-history-body" class="divide-y divide-gray-100 bg-white"></tbody>
                 </table>
             </div>
             <div class="p-4 border-t bg-gray-50 text-right shrink-0">
@@ -91,10 +82,11 @@
                 <h1 class="text-xl font-black text-gray-800 tracking-tight">GEF <span class="text-blue-600">Inventory</span></h1>
             </div>
             <nav class="flex gap-2">
-                <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-link px-4 py-4 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition-colors">Dashboard</button>
+                <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-link px-4 py-4 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition-colors">Core Stock</button>
+                <button onclick="switchView('raw')" id="nav-raw" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Raw Materials</button>
                 <button onclick="switchView('history')" id="nav-history" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">History & Analytics</button>
                 <button onclick="switchView('report')" id="nav-report" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Monthly Sheet</button>
-                <button onclick="switchView('tally')" id="nav-tally" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Tally Upload</button>
+                <button onclick="switchView('tally')" id="nav-tally" class="nav-link px-4 py-4 text-sm font-bold text-gray-500 hover:text-gray-800 border-b-2 border-transparent transition-colors">Bulk Upload</button>
                 <button onclick="switchView('master')" id="nav-master" class="nav-link px-4 py-4 text-sm font-bold text-purple-600 hover:text-purple-800 border-b-2 border-transparent transition-colors">Master Setup</button>
             </nav>
         </div>
@@ -102,9 +94,8 @@
 
     <main class="flex-1 relative bg-slate-50/50 w-full">
 
-        <!-- VIEW 1: DASHBOARD -->
+        <!-- VIEW 1: DASHBOARD (CORE STOCK) -->
         <div id="view-dashboard" class="view-section flex p-6 gap-6 max-w-[95rem] mx-auto w-full fade-in">
-            <!-- LEFT COLUMN -->
             <div class="flex-1 flex flex-col gap-6 min-w-0 h-full">
                 <div class="grid grid-cols-3 gap-5 shrink-0">
                     <div class="bg-gradient-to-br from-white to-orange-50 p-6 rounded-2xl shadow-sm border border-orange-100 flex flex-col relative overflow-hidden transition hover:shadow-md">
@@ -131,9 +122,7 @@
                         <button onclick="loadTable('Brass')" id="tab-Brass" class="tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition-colors">Brass</button>
                     </div>
                     
-                    <div id="dynamic-filters" class="bg-white border-b border-gray-100 p-3.5 flex flex-wrap gap-4 items-center shrink-0 shadow-sm z-10">
-                        <!-- Filters injected via JS -->
-                    </div>
+                    <div id="dynamic-filters" class="bg-white border-b border-gray-100 p-3.5 flex flex-wrap gap-4 items-center shrink-0 shadow-sm z-10"></div>
 
                     <div class="flex justify-end gap-3 px-4 py-2.5 bg-gray-50/50 border-b border-gray-200 shrink-0">
                         <button onclick="exportExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-4 py-1.5 rounded-md shadow-sm transition">↓ Export Excel</button>
@@ -151,7 +140,6 @@
                 </div>
             </div>
 
-            <!-- RIGHT COLUMN -->
             <div class="w-[22rem] flex flex-col gap-6 shrink-0 h-full pb-6">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 shrink-0">
                     <div class="flex bg-gray-100/80 rounded-lg p-1.5 mb-5 shadow-inner">
@@ -163,12 +151,10 @@
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Action Date</label>
                             <input type="date" id="action-date" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50">
                         </div>
-
                         <div id="field-document-no" class="hidden">
                             <label class="block text-xs font-bold text-blue-600 uppercase tracking-wide">Document No.</label>
                             <input type="text" id="use-document-no" placeholder="Required for Inward" class="w-full border-blue-200 border-2 focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-blue-50/50 shadow-inner font-bold text-blue-900">
                         </div>
-
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Select Material</label>
                             <select id="use-material" onchange="toggleFields(true)" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50 font-semibold text-gray-800">
@@ -177,7 +163,6 @@
                                 <option value="Brass">Brass</option>
                             </select>
                         </div>
-                        
                         <div id="fields-dimensions" class="grid grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide" id="label-width">Width / Dia</label>
@@ -188,7 +173,6 @@
                                 <input type="number" step="0.001" id="use-thickness" placeholder="Req. (Enter 0)" required class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
                             </div>
                         </div>
-                        
                         <div class="grid grid-cols-2 gap-4">
                             <div id="field-hardness">
                                 <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Hardness</label>
@@ -203,11 +187,18 @@
                                 <select id="use-radius" class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner font-semibold text-gray-800 cursor-pointer">
                                     <option value="CR">CR</option>
                                     <option value="FR">FR</option>
+                                    <option value="DIA">DIA / ROD</option>
+                                    <option value="HEX">HEX</option>
+                                    <option value="PIPE">PIPE</option>
+                                    <option value="WIRE">WIRE</option>
                                     <option value="NA">NA</option>
                                 </select>
                             </div>
                         </div>
-
+                        <div class="pt-2">
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Remark (Optional)</label>
+                            <input type="text" id="use-remark" placeholder="e.g., By mistake, audit..." class="w-full border-gray-300 border focus:ring-blue-500 focus:border-blue-500 p-2.5 rounded-lg mt-1 text-sm bg-white shadow-inner">
+                        </div>
                         <div class="pt-2">
                             <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Quantity (kg)</label>
                             <input type="number" step="0.001" min="0.001" id="use-qty" required class="w-full border-blue-400 focus:ring-blue-500 focus:border-blue-500 border-2 p-3 rounded-lg mt-1 text-lg font-black text-blue-900 bg-blue-50 shadow-inner">
@@ -219,26 +210,143 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden shrink-0">
                     <div class="flex justify-between items-center p-4 border-b bg-gray-50/80">
                         <h2 class="text-sm font-black text-gray-800 uppercase tracking-wide">Recent Flow</h2>
-                        <button onclick="switchView('history')" class="text-xs text-blue-600 font-bold hover:underline">View All</button>
+                        <button onclick="switchView('history'); loadHistoryTab('core');" class="text-xs text-blue-600 font-bold hover:underline">View All</button>
                     </div>
                     <div class="p-4 space-y-3 bg-white" id="mini-history-log"></div>
                 </div>
             </div>
         </div>
 
+        <!-- VIEW RAW: RAW MATERIAL DATABASE -->
+        <div id="view-raw" class="view-section hidden-view flex p-6 gap-6 max-w-[95rem] mx-auto w-full fade-in">
+            <div class="flex-1 flex flex-col gap-6 min-w-0 h-full">
+                <div class="bg-gradient-to-br from-indigo-700 to-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-900 flex flex-col relative overflow-hidden transition">
+                    <div class="absolute right-0 top-0 opacity-10 text-8xl -mt-4 -mr-4">📦</div>
+                    <span class="text-sm text-indigo-100 font-black uppercase tracking-widest z-10 mb-1">Total Raw Material Stock (kg/pcs)</span>
+                    <span class="text-4xl font-black text-white z-10" id="raw-total-items">0</span>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="raw-search" placeholder="Search Item No, Material, or Make..." class="w-full border-none bg-transparent focus:ring-0 text-sm outline-none text-gray-700 font-medium" onkeyup="renderRawTable()">
+                    </div>
+                    <div class="overflow-auto scroller w-full max-h-[800px] bg-white relative">
+                        <table class="w-full text-left border-collapse relative min-w-max">
+                            <thead class="bg-gray-100 shadow-sm sticky top-0 z-20 border-b border-gray-200 text-gray-500 text-[11px] uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-6 py-4">Item No.</th>
+                                    <th class="px-6 py-4">Document No.</th>
+                                    <th class="px-6 py-4">Material</th>
+                                    <th class="px-6 py-4">Make</th>
+                                    <th class="px-6 py-4">Description</th>
+                                    <th class="px-6 py-4">MOQ</th>
+                                    <th class="px-6 py-4">Reorder Lvl</th>
+                                    <th class="px-6 py-4">Balance (kg/pcs)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="raw-table-body" class="divide-y divide-gray-100 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-[24rem] flex flex-col gap-6 shrink-0 h-full pb-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 shrink-0">
+                    <div class="flex bg-gray-100/80 rounded-lg p-1.5 mb-5 shadow-inner">
+                        <button type="button" id="raw-mode-out" onclick="setRawMode('OUT')" class="flex-1 py-1.5 text-sm font-bold rounded-md bg-white shadow-sm text-red-600 transition">Deduct (-)</button>
+                        <button type="button" id="raw-mode-in" onclick="setRawMode('IN')" class="flex-1 py-1.5 text-sm font-bold rounded-md text-gray-500 hover:text-gray-800 transition">Add (+)</button>
+                    </div>
+                    <form id="raw-form" onsubmit="submitRawTransaction(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Action Date</label>
+                            <input type="date" id="raw-date" required class="w-full border-gray-300 border focus:ring-emerald-500 p-2.5 rounded-lg mt-1 text-sm bg-gray-50">
+                        </div>
+                        <div id="raw-doc-div" class="hidden">
+                            <label class="block text-xs font-bold text-emerald-600 uppercase tracking-wide">Document No.</label>
+                            <input type="text" id="raw-doc" placeholder="Required for Inward" class="w-full border-emerald-200 border-2 focus:ring-emerald-500 p-2.5 rounded-lg mt-1 text-sm bg-emerald-50/50 shadow-inner font-bold text-emerald-900">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Select Item No.</label>
+                            <input list="raw-item-list" id="raw-item-input" onchange="autoFillRawDetails()" required placeholder="Start typing item no..." class="w-full border-gray-400 border-2 focus:ring-emerald-500 focus:border-emerald-500 p-3 rounded-lg mt-1 text-base font-black shadow-inner">
+                            <datalist id="raw-item-list"></datalist>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Material</label>
+                                <div id="raw-mat-display" class="font-bold text-sm text-gray-700 mt-1">-</div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Make</label>
+                                <div id="raw-make-display" class="font-bold text-sm text-gray-700 mt-1">-</div>
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Description</label>
+                                <div id="raw-desc-display" class="font-bold text-sm text-gray-700 mt-1">-</div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Quantity</label>
+                            <input type="number" step="0.001" min="0.001" id="raw-qty" required class="w-full border-emerald-400 border-2 p-3 rounded-lg mt-1 text-lg font-black text-emerald-900 bg-emerald-50 shadow-inner">
+                        </div>
+                        <button type="submit" id="raw-submit-btn" class="w-full bg-red-600 text-white font-black py-3 rounded-lg hover:bg-red-700 transition-all shadow-md mt-2">Submit Deduction</button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden shrink-0 mt-2">
+                    <div class="flex justify-between items-center p-4 border-b bg-gray-50/80">
+                        <h2 class="text-sm font-black text-gray-800 uppercase tracking-wide">Recent Flow</h2>
+                        <button onclick="switchView('history'); loadHistoryTab('raw');" class="text-xs text-emerald-600 font-bold hover:underline">View All</button>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white" id="raw-mini-history-log"></div>
+                </div>
+            </div>
+        </div>
+
         <!-- VIEW 2: HISTORY & ANALYTICS -->
         <div id="view-history" class="view-section hidden-view flex flex-col p-6 gap-6 max-w-[95rem] mx-auto w-full fade-in">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-                <h2 class="text-lg font-black text-gray-800 mb-4">Total Stock Distribution (kg)</h2>
-                <div class="h-64 w-full"><canvas id="stockChart"></canvas></div>
+            <!-- DAILY CLOSING BALANCES TABLE -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col shrink-0">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-lg font-black text-gray-800">Daily Closing Balances</h2>
+                        <p class="text-xs text-gray-500 font-medium">Reconstructed trailing 30-day stock levels at end of day.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportDailyBalExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Excel</button>
+                        <button onclick="exportDailyBalPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ PDF</button>
+                    </div>
+                </div>
+                
+                <div class="overflow-auto scroller w-full max-h-56 relative border border-gray-100 rounded-xl">
+                    <table id="daily-balance-table" class="w-full text-left border-collapse min-w-max">
+                        <thead class="bg-gray-100 sticky top-0 z-10 border-b border-gray-200">
+                            <tr class="text-gray-500 text-[10px] uppercase tracking-wider">
+                                <th class="px-5 py-3">Date</th>
+                                <th class="px-5 py-3 text-orange-700">Copper (CU)</th>
+                                <th class="px-5 py-3 text-slate-700">Aluminium</th>
+                                <th class="px-5 py-3 text-yellow-700">Brass</th>
+                                <th class="px-5 py-3 text-indigo-700">Raw Material</th>
+                            </tr>
+                        </thead>
+                        <tbody id="daily-balance-body" class="divide-y divide-gray-100 text-xs font-mono bg-white">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
             
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
                 <div class="p-5 border-b bg-gray-50 flex justify-between items-center flex-wrap gap-4 shrink-0">
                     <div class="flex items-center gap-4">
-                        <h2 class="text-lg font-black text-gray-800">Complete Transaction History</h2>
-                        <button onclick="exportHistoryExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export Excel</button>
-                        <button onclick="exportHistoryPDF()" class="text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Export PDF</button>
+                        <h2 class="text-lg font-black text-gray-800">Transaction History</h2>
+                        <div class="flex bg-gray-200 rounded-lg p-1 ml-2">
+                            <button onclick="loadHistoryTab('core')" id="tab-hist-core" class="px-4 py-1.5 text-sm font-bold rounded-md bg-white text-blue-600 shadow-sm transition">Core Stock</button>
+                            <button onclick="loadHistoryTab('raw')" id="tab-hist-raw" class="px-4 py-1.5 text-sm font-bold rounded-md text-gray-500 hover:text-gray-800 transition">Raw Material</button>
+                        </div>
                     </div>
                     
                     <div class="flex items-center gap-3 flex-wrap">
@@ -248,18 +356,18 @@
                             <option value="Aluminium">Aluminium</option>
                             <option value="Brass">Brass</option>
                         </select>
-
+                        
                         <span class="text-sm font-bold text-gray-600 ml-2">Date:</span>
                         <input type="date" id="hist-start-date" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm focus:ring-blue-500" onchange="applyHistoryFilters()">
                         <span class="text-sm text-gray-500 font-bold">to</span>
                         <input type="date" id="hist-end-date" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm focus:ring-blue-500" onchange="applyHistoryFilters()">
                         
                         <select id="hist-type" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-medium focus:ring-blue-500" onchange="applyHistoryFilters()">
-                            <option value="">All Flow (IN/OUT)</option>
+                            <option value="">All Flow</option>
                             <option value="IN">Inward Only (+)</option>
                             <option value="OUT">Outward Only (-)</option>
                         </select>
-
+                        
                         <select id="hist-sort" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white shadow-sm font-bold text-purple-700 focus:ring-purple-500" onchange="applyHistoryFilters()">
                             <option value="entry-desc">Sort: Entry Date (Newest First)</option>
                             <option value="entry-asc">Sort: Entry Date (Oldest First)</option>
@@ -268,23 +376,16 @@
                             <option value="qty-desc">Quantity: High to Low (Most)</option>
                             <option value="qty-asc">Quantity: Low to High (Least)</option>
                         </select>
+
+                        <button onclick="exportHistoryExcel()" class="text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-3 py-1.5 rounded-md shadow-sm transition">↓ Excel</button>
                     </div>
                 </div>
                 
                 <div class="overflow-auto scroller w-full max-h-[800px] bg-white relative">
                     <table class="w-full text-left border-collapse min-w-max relative">
                         <thead class="bg-gray-100 shadow-sm sticky top-0 z-20 border-b border-gray-200">
-                            <tr class="text-gray-600 text-[11px] uppercase tracking-wider">
-                                <th class="px-5 py-3">Action Date</th>
-                                <th class="px-5 py-3 text-purple-700 font-black">Entry Date</th>
-                                <th class="px-5 py-3">Flow</th>
-                                <th class="px-5 py-3">Document No</th>
-                                <th class="px-5 py-3">Material</th>
-                                <th class="px-5 py-3">Hardness</th>
-                                <th class="px-5 py-3">Width</th>
-                                <th class="px-5 py-3">Thickness</th>
-                                <th class="px-5 py-3">Radius</th>
-                                <th class="px-5 py-3 text-right">Quantity</th>
+                            <tr id="history-header-row" class="text-gray-600 text-[11px] uppercase tracking-wider">
+                                <!-- Headers injected via JS based on Tab -->
                             </tr>
                         </thead>
                         <tbody id="full-history-body" class="divide-y divide-gray-100 text-sm"></tbody>
@@ -324,9 +425,10 @@
             
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col flex-1 min-h-0 overflow-hidden">
                 <div class="flex border-b border-gray-200 bg-gray-50 shrink-0">
-                    <button onclick="loadReportTable('CU')" id="rep-tab-CU" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white transition">Copper (CU)</button>
-                    <button onclick="loadReportTable('Aluminium')" id="rep-tab-Aluminium" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition">Aluminium</button>
-                    <button onclick="loadReportTable('Brass')" id="rep-tab-Brass" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 transition">Brass</button>
+                    <button onclick="loadReportTable('CU')" id="rep-tab-CU" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-blue-600 border-b-2 border-blue-600">Copper (CU)</button>
+                    <button onclick="loadReportTable('Aluminium')" id="rep-tab-Aluminium" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 border-l border-gray-200">Aluminium</button>
+                    <button onclick="loadReportTable('Brass')" id="rep-tab-Brass" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 border-l border-gray-200">Brass</button>
+                    <button onclick="loadReportTable('Raw Material')" id="rep-tab-Raw" class="rep-tab-btn flex-1 py-4 text-sm font-bold text-gray-600 border-l border-gray-200">Raw Material</button>
                 </div>
                 <div class="overflow-auto scroller w-full max-h-[800px] relative bg-white">
                     <table class="w-full text-left border-collapse relative min-w-max">
@@ -346,11 +448,21 @@
                 <h2 class="text-2xl font-black text-gray-800 mb-2">Upload Bulk Order Sheet</h2>
                 <p class="text-sm text-gray-500 mb-8 font-medium">Upload an Excel (.xlsx) export to automatically bulk-add inward stock to specific dates.</p>
 
-                <!-- NEW INSTRUCTION BOX -->
+                <div class="flex justify-center gap-6 mb-8">
+                    <label class="cursor-pointer flex items-center gap-2 bg-gray-50 p-3 rounded-lg border border-gray-200 shadow-sm">
+                        <input type="radio" name="tally-dest" value="core" checked class="w-5 h-5 text-blue-600">
+                        <span class="font-black text-sm text-gray-700">Core Stock (Cu/Al/Brass)</span>
+                    </label>
+                    <label class="cursor-pointer flex items-center gap-2 bg-indigo-50 p-3 rounded-lg border border-indigo-200 shadow-sm">
+                        <input type="radio" name="tally-dest" value="raw" class="w-5 h-5 text-indigo-600">
+                        <span class="font-black text-sm text-indigo-800">Raw Material</span>
+                    </label>
+                </div>
+
                 <div class="mb-8 text-left bg-blue-50 p-5 rounded-xl border border-blue-100 shadow-sm">
                     <h3 class="text-sm font-black text-blue-800 mb-2 uppercase tracking-wide">Naming Rules & Defaults</h3>
                     <ul class="text-xs text-blue-700 space-y-1.5 list-disc list-inside ml-2 font-medium">
-                        <li><strong>Radius:</strong> If the material is Full Radius, explicitly write <strong>FR</strong>. Otherwise, it will default to <strong>CR</strong>. <span class="opacity-75">(Brass ignores this and defaults to NA)</span>.</li>
+                        <li><strong>Radius/Shape:</strong> Use <strong>FR</strong>, <strong>HEX</strong>, <strong>PIPE</strong>, or <strong>DIA</strong> (or <strong>ROD</strong>). Otherwise defaults to <strong>CR</strong>. <span class="opacity-75">(Brass ignores this and defaults to NA)</span>.</li>
                         <li><strong>Hardness:</strong> If the material is Full Hard, explicitly write <strong>FH</strong>. Otherwise, it will default to <strong>HH</strong>.</li>
                     </ul>
                     <div class="mt-3 pt-3 border-t border-blue-200/60">
@@ -385,6 +497,7 @@
             </div>
 
             <div id="master-content-screen" class="hidden flex-col gap-6 w-full h-full">
+                <!-- ROW 1: CORE MASTER & BACKUP -->
                 <div class="flex gap-6 shrink-0">
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-indigo-600 flex-1 flex justify-between items-center">
                         <div>
@@ -392,20 +505,32 @@
                             <p class="text-sm text-gray-500 font-medium">Download a raw copy of your entire SQLite database.</p>
                         </div>
                         <button onclick="window.location.href='/api/backup/download'" class="bg-indigo-50 text-indigo-700 font-black py-2.5 px-6 rounded-xl hover:bg-indigo-100 border border-indigo-200 transition shadow-sm flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                             Download .DB File
                         </button>
                     </div>
 
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-purple-600 flex-1 flex justify-between items-center">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-blue-600 flex-1 flex justify-between items-center">
                         <div>
-                            <h2 class="text-lg font-black text-gray-800 mb-1">Initial Master Upload</h2>
-                            <p class="text-xs text-red-500 font-bold uppercase tracking-wider">Warning: Overwrites existing data.</p>
+                            <h2 class="text-lg font-black text-blue-800">1. Core Stock Master</h2>
+                            <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Overwrites Cu/Al/Brass Database</p>
                         </div>
-                        <div class="flex items-center gap-4 bg-gray-50 p-2 rounded-xl border border-gray-200">
-                            <input type="file" id="master-file" accept=".xlsx, .xls" class="text-xs text-gray-600 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white file:text-purple-700 file:shadow-sm hover:file:bg-gray-50 cursor-pointer w-48">
-                            <button onclick="uploadMasterSheet()" id="master-upload-btn" class="bg-purple-600 text-white font-black py-2 px-4 rounded-lg hover:bg-purple-700 transition shadow-md text-sm">Initialize</button>
+                        <div class="flex gap-4">
+                            <input type="file" id="core-master-file" accept=".xlsx, .xls" class="text-xs text-gray-600 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 w-48">
+                            <button onclick="uploadMasterSheet('core')" class="bg-blue-600 text-white font-black py-2 px-4 rounded-lg text-sm">Upload Core</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- ROW 2: RAW MATERIAL MASTER -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-emerald-600 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-black text-emerald-800">2. Raw Material Master</h2>
+                        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Overwrites Raw Material Database</p>
+                        <p class="text-[10px] text-gray-400 mt-1">Excel Columns: Document No | Item | Material | Make | MOQ | Reorder | Balance</p>
+                    </div>
+                    <div class="flex gap-4">
+                        <input type="file" id="raw-master-file" accept=".xlsx, .xls" class="text-xs text-gray-600 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 w-48">
+                        <button onclick="uploadMasterSheet('raw')" class="bg-emerald-600 text-white font-black py-2 px-4 rounded-lg text-sm">Upload Raw</button>
                     </div>
                 </div>
                 <div id="master-results" class="hidden"></div>
@@ -413,8 +538,8 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
                     <div class="p-5 border-b bg-gray-50/80 flex justify-between items-center shrink-0">
                          <div>
-                            <h2 class="text-lg font-black text-gray-800">2. Database Editor</h2>
-                            <p class="text-xs text-gray-500 font-medium mt-0.5">Add new items directly or safely edit Details, MOQ, and Balances.</p>
+                            <h2 class="text-lg font-black text-gray-800">3. Database Editor</h2>
+                            <p class="text-xs text-gray-500 font-medium mt-0.5">Safely edit Details, MOQ, and Balances.</p>
                          </div>
                          <button onclick="addNewMasterRow()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-black shadow-md transition transform hover:-translate-y-0.5">+ Add New Item</button>
                     </div>
@@ -423,6 +548,7 @@
                         <button onclick="loadMasterEditor('CU')" id="edit-tab-CU" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-blue-600 bg-white border-b-2 border-blue-600">Copper (CU)</button>
                         <button onclick="loadMasterEditor('Aluminium')" id="edit-tab-Aluminium" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 border-b-2 border-transparent transition">Aluminium</button>
                         <button onclick="loadMasterEditor('Brass')" id="edit-tab-Brass" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 border-b-2 border-transparent transition">Brass</button>
+                        <button onclick="loadMasterEditor('Raw')" id="edit-tab-Raw" class="edit-tab-btn flex-1 py-3.5 text-sm font-bold text-gray-600 hover:bg-white border-l border-gray-200 border-b-2 border-transparent transition">Raw Material</button>
                     </div>
 
                     <div class="overflow-auto scroller p-5 bg-slate-50 relative max-h-[800px]">
@@ -441,23 +567,26 @@
     <script>
         let currentViewTable = 'CU';
         let currentReportMat = 'CU';
-        let stockChartInstance = null; 
         let transactionMode = 'OUT'; 
         
         let currentTableData = []; 
         let fullHistoryData = [];  
-        
         let fullReportData = null; 
         let verifiedAdminPassword = null;
         let currentEditMat = 'CU';
         let masterDataCache = [];
-        
         let modalHistoryData = [];
+
+        let rawData = [];
+        let rawTransactionMode = 'OUT';
+        let currentHistoryTab = 'core';
+        let rawHistoryData = [];
         
         const MASTER_COLS = {
             'CU': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
             'Aluminium': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
-            'Brass': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance']
+            'Brass': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
+            'Raw': ['document_no', 'item', 'material', 'make', 'description', 'moq', 'reorder_level', 'balance']
         };
 
         const todayStr = new Date().toISOString().split('T')[0];
@@ -465,13 +594,11 @@
         
         document.getElementById('action-date').value = todayStr;
         document.getElementById('action-date').max = todayStr;  
-        
+        document.getElementById('raw-date').value = todayStr;
+        document.getElementById('raw-date').max = todayStr;
         document.getElementById('report-start-date').value = firstDayStr;
         document.getElementById('report-end-date').value = todayStr;
 
-        // ==========================================
-        // UI & FORMATTING HELPERS
-        // ==========================================
         function showLoader(title = "Processing...", subtitle = "Please wait a moment") {
             document.getElementById('loader-title').innerText = title;
             document.getElementById('loader-subtitle').innerText = subtitle;
@@ -498,9 +625,7 @@
 
             showLoader("Verifying Admin...", "Checking security credentials");
             try {
-                const res = await fetch('/api/verify-admin', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pass })
-                });
+                const res = await fetch('/api/verify-admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pass }) });
                 if (res.status === 404) { alert("⚠️ SYSTEM ERROR: Please completely RESTART your Python server!"); hideLoader(); return; }
                 const data = await res.json();
                 if (data.success) {
@@ -509,540 +634,91 @@
                     document.getElementById('master-content-screen').classList.remove('hidden');
                     document.getElementById('master-content-screen').classList.add('flex');
                     await loadMasterEditor(currentEditMat);
-                } else {
-                    alert("❌ Incorrect Password!"); passInput.value = '';
-                }
+                } else { alert("❌ Incorrect Password!"); passInput.value = ''; }
             } catch (err) { alert("Network error. Is your server running?"); }
             finally { hideLoader(); }
         }
 
-        function setModeUI(mode) {
-            transactionMode = mode;
-            const btnOut = document.getElementById('mode-out'), btnIn = document.getElementById('mode-in'), submitBtn = document.getElementById('submit-btn');
-            const docNoField = document.getElementById('field-document-no');
-
-            if (mode === 'IN') {
-                btnIn.classList.add('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.remove('text-gray-500');
-                btnOut.classList.remove('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.add('text-gray-500');
-                submitBtn.classList.replace('bg-red-600', 'bg-green-600'); submitBtn.classList.replace('hover:bg-red-700', 'hover:bg-green-700');
-                submitBtn.innerText = 'Add Stock (Inward)';
-                docNoField.classList.remove('hidden'); 
-            } else {
-                btnOut.classList.add('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.remove('text-gray-500');
-                btnIn.classList.remove('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.add('text-gray-500');
-                submitBtn.classList.replace('bg-green-600', 'bg-red-600'); submitBtn.classList.replace('hover:bg-green-700', 'hover:bg-red-700');
-                submitBtn.innerText = 'Submit Deduction (Outward)';
-                docNoField.classList.add('hidden'); 
-            }
-        }
-
-        function exportExcel() { window.location.href = `/api/export/${currentViewTable}/excel`; }
-        
-        function exportPDF() {
-            const { jsPDF } = window.jspdf; const doc = new jsPDF(); const date = new Date().toLocaleDateString();
-            doc.text(`GEF ${currentViewTable} Inventory Status (${date})`, 14, 15);
-            doc.autoTable({ html: '#inventory-table', startY: 20, theme: 'striped', headStyles: { fillColor: [37, 99, 235] }, styles: { fontSize: 9 } });
-            doc.save(`${currentViewTable}_Inventory_${date}.pdf`);
-        }
-
-        // HISTORY EXPORT
-        function exportHistoryExcel() {
-            let csv = "Action Date,Entry Date,Flow,Document No,Material,Hardness,Width,Thickness,Radius,Quantity\n";
-            const tableRows = document.querySelectorAll('#full-history-body tr');
-            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) { alert("No data to export"); return; }
-            tableRows.forEach(tr => {
-                const cols = tr.querySelectorAll('td');
-                const actionDate = cols[0].innerText.trim().replace(/\n/g, ' ');
-                const entryDate = cols[1].innerText.trim().replace(/\n/g, ' ');
-                const flow = cols[2].innerText.trim();
-                const doc = cols[3].innerText.trim();
-                const mat = cols[4].innerText.trim();
-                const hard = cols[5].innerText.trim();
-                const w = cols[6].innerText.trim();
-                const t = cols[7].innerText.trim();
-                const rad = cols[8].innerText.trim();
-                const qty = cols[9].innerText.trim();
-                csv += `"${actionDate}","${entryDate}","${flow}","${doc}","${mat}","${hard}","${w}","${t}","${rad}","${qty}"\n`;
-            });
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a'); 
-            a.href = url; a.download = `Transaction_History_${new Date().toISOString().split('T')[0]}.csv`; a.click();
-        }
-
-        function exportHistoryPDF() {
-            const { jsPDF } = window.jspdf; const doc = new jsPDF('l'); 
-            doc.text(`Transaction History (${new Date().toLocaleDateString()})`, 14, 15);
-            const table = document.getElementById('full-history-body').parentElement;
-            doc.autoTable({ html: table, startY: 20, theme: 'striped', headStyles: { fillColor: [107, 33, 168] }, styles: { fontSize: 8 } });
-            doc.save(`Transaction_History_${new Date().toISOString().split('T')[0]}.pdf`);
-        }
-
-        function switchView(viewId) {
+        function switchView(viewId, subTab = null) {
             document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden-view'));
             document.getElementById('view-' + viewId).classList.remove('hidden-view');
-            document.querySelectorAll('.nav-link').forEach(link => { link.classList.remove('text-blue-600', 'text-purple-600', 'border-blue-600'); link.classList.add('text-gray-500', 'border-transparent'); });
+            document.querySelectorAll('.nav-link').forEach(link => { 
+                link.classList.remove('text-blue-600', 'text-purple-600', 'border-blue-600'); 
+                link.classList.add('text-gray-500', 'border-transparent'); 
+            });
             
             const activeNav = document.getElementById('nav-' + viewId);
             activeNav.classList.remove('text-gray-500', 'border-transparent'); 
             
             if(viewId === 'master') {
                 activeNav.classList.add('text-purple-600', 'border-purple-600');
-                if (verifiedAdminPassword) {
-                    document.getElementById('master-auth-screen').classList.add('hidden');
-                    document.getElementById('master-content-screen').classList.remove('hidden');
-                    document.getElementById('master-content-screen').classList.add('flex');
-                    loadMasterEditor(currentEditMat);
-                } else {
-                    document.getElementById('master-auth-screen').classList.remove('hidden');
-                    document.getElementById('master-content-screen').classList.add('hidden');
-                    document.getElementById('master-content-screen').classList.remove('flex');
-                }
-            } else {
-                activeNav.classList.add('text-blue-600', 'border-blue-600');
                 verifiedAdminPassword = null; 
-                document.getElementById('master-unlock-pass').value = ''; 
-            }
+                document.getElementById('master-unlock-pass').value = '';
+                document.getElementById('master-auth-screen').classList.remove('hidden');
+                document.getElementById('master-content-screen').classList.add('hidden');
+                document.getElementById('master-content-screen').classList.remove('flex');
+            } else { activeNav.classList.add('text-blue-600', 'border-blue-600'); }
+            
             if(viewId === 'report') loadMonthlyReport();
-        }
-
-        function toggleFields(triggerLoad = false) {
-            const mat = document.getElementById('use-material').value;
-            if (mat === 'Brass') { 
-                document.getElementById('label-width').innerText = 'Width / Dia';
-                document.getElementById('use-radius').value = 'NA'; // Auto-selects NA for Brass
-            } else { 
-                document.getElementById('label-width').innerText = 'Width';
-                if (document.getElementById('use-radius').value === 'NA') {
-                    document.getElementById('use-radius').value = 'CR'; 
-                }
-            }
-            if (triggerLoad) loadTable(mat);
-        }
-
-        function renderChart(summary) {
-            const ctx = document.getElementById('stockChart').getContext('2d');
-            if (stockChartInstance) stockChartInstance.destroy();
-            stockChartInstance = new Chart(ctx, {
-                type: 'bar', data: { labels: ['Copper (CU)', 'Aluminium', 'Brass'], datasets: [{ label: 'Total Stock Available (kg)', data: [summary.CU, summary.Aluminium, summary.Brass], backgroundColor: ['rgba(249, 115, 22, 0.9)', 'rgba(100, 116, 139, 0.9)', 'rgba(234, 179, 8, 0.9)'], borderWidth: 0, borderRadius: 6 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { borderDash: [4, 4] } } } }
-            });
-        }
-
-        // ==========================================
-        // CASCADING DYNAMIC FILTERS (EXCEL-STYLE)
-        // ==========================================
-        function clearAllFilters() {
-            document.getElementById('filter-search').value = '';
-            document.getElementById('filter-stock-status').value = 'ALL';
-            if (currentTableData && currentTableData.length > 0) {
-                const filterKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance');
-                filterKeys.forEach(k => {
-                    const el = document.getElementById(`filter-col-${k}`);
-                    if (el) el.value = '';
-                });
-            }
-            applyDashboardFilters();
-        }
-
-        function buildDashboardFilters(material) {
-            const filterDiv = document.getElementById('dynamic-filters');
-            
-            let html = `
-                <div class="flex items-center gap-2 border-r border-gray-200 pr-4">
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                    <input type="text" id="filter-search" placeholder="Quick search..." class="border-none bg-transparent focus:ring-0 text-sm w-48 outline-none text-gray-700 placeholder-gray-400 font-medium" onkeyup="applyDashboardFilters()">
-                </div>
-            `;
-
-            html += `
-                <select id="filter-stock-status" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm shadow-sm focus:ring-blue-500 focus:border-blue-500 font-bold text-gray-700 bg-white cursor-pointer" onchange="applyDashboardFilters()">
-                    <option value="ALL">📦 All Stock Levels</option>
-                    <option value="HEALTHY">🟢 Healthy (Above Threshold)</option>
-                    <option value="LOW">🟠 Low Stock (Below Threshold)</option>
-                    <option value="OUT">🔴 Out of Stock (0)</option>
-                </select>
-                <button onclick="clearAllFilters()" class="text-xs font-bold text-gray-500 hover:text-red-600 underline ml-auto transition px-2">Clear Filters</button>
-            `;
-
-            filterDiv.innerHTML = html;
-        }
-
-        function applyDashboardFilters() {
-            if(!currentTableData || currentTableData.length === 0) {
-                renderDashboardTableBody([], []);
-                return;
-            }
-
-            const search = document.getElementById('filter-search')?.value.toLowerCase() || '';
-            const stockStatus = document.getElementById('filter-stock-status')?.value || 'ALL';
-
-            const filterKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance');
-            let colFilters = {};
-            
-            filterKeys.forEach(k => {
-                const el = document.getElementById(`filter-col-${k}`);
-                if (el && el.value) { colFilters[k] = el.value; }
-            });
-
-            filterKeys.forEach(k => {
-                const validRowsForK = currentTableData.filter(row => {
-                    const bal = parseFloat(row.balance) || 0;
-                    let reorder = parseFloat(row.reorder_level);
-                    if (isNaN(reorder)) reorder = parseFloat(row.moq) || 50;
-
-                    if (stockStatus === 'HEALTHY' && bal <= reorder) return false;
-                    if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
-                    if (stockStatus === 'OUT' && bal > 0) return false;
-
-                    if (search) {
-                        const rowString = Object.values(row).join(' ').toLowerCase();
-                        if (!rowString.includes(search)) return false;
-                    }
-
-                    for (let otherK in colFilters) {
-                        if (otherK === k) continue; 
-                        let expected = colFilters[otherK];
-                        let actual = (row[otherK] === null || row[otherK] === '') ? 'NA' : String(row[otherK]).trim().toUpperCase();
-                        if (actual !== expected) return false;
-                    }
-                    return true;
-                });
-
-                const uniqueVals = [...new Set(validRowsForK.map(r => (r[k] === null || r[k] === '') ? 'NA' : String(r[k]).trim().toUpperCase()))];
-                const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
-                
-                const selectEl = document.getElementById(`filter-col-${k}`);
-                if (selectEl) {
-                    const currentVal = colFilters[k] || ''; 
-                    let optionsHtml = '<option value="">All</option>';
-                    distinctVals.forEach(v => {
-                        const selected = (v === currentVal) ? 'selected' : '';
-                        const cleanV = (k === 'width' || k === 'thickness') ? formatPrecision(v) : v;
-                        optionsHtml += `<option value="${v}" ${selected}>${cleanV}</option>`;
-                    });
-                    selectEl.innerHTML = optionsHtml;
-                    
-                    if (currentVal && !distinctVals.includes(currentVal)) {
-                        selectEl.value = '';
-                        delete colFilters[k];
-                    }
-                }
-            });
-
-            const filteredData = currentTableData.filter(row => {
-                const bal = parseFloat(row.balance) || 0;
-                let reorder = parseFloat(row.reorder_level);
-                if (isNaN(reorder)) reorder = parseFloat(row.moq) || 50;
-
-                if (stockStatus === 'HEALTHY' && bal <= reorder) return false;
-                if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
-                if (stockStatus === 'OUT' && bal > 0) return false;
-
-                for (let k in colFilters) {
-                    let expected = colFilters[k];
-                    if (!expected) continue;
-                    let actual = (row[k] === null || row[k] === '') ? 'NA' : String(row[k]).trim().toUpperCase(); 
-                    if (actual !== expected) return false;
-                }
-
-                if (search) {
-                    const rowString = Object.values(row).join(' ').toLowerCase();
-                    if (!rowString.includes(search)) return false;
-                }
-                return true;
-            });
-
-            const renderKeys = Object.keys(currentTableData[0]).filter(k => k !== 'id' && k !== 'document_no');
-            renderDashboardTableBody(filteredData, renderKeys);
-        }
-
-        function renderDashboardTable(data) {
-            const thead = document.getElementById('table-head');
-            
-            if (data && data.length > 0 && thead.innerHTML === '') {
-                const headerKeys = Object.keys(data[0]).filter(k => k !== 'id' && k !== 'document_no' && k !== 'balance'); 
-                let headHtml = '';
-                
-                headerKeys.forEach(k => { 
-                    const cleanTitle = k.replace('_', ' ').toUpperCase();
-                    headHtml += `
-                    <th class="px-5 py-3 align-top min-w-[130px]">
-                        <div class="flex flex-col gap-1.5">
-                            <span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">${cleanTitle}</span>
-                            <select id="filter-col-${k}" onchange="applyDashboardFilters()" class="w-full text-[10px] font-bold text-blue-700 bg-white border border-blue-200 rounded px-1.5 py-1 shadow-sm cursor-pointer outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                                <option value="">All</option>
-                            </select>
-                        </div>
-                    </th>`; 
-                });
-                
-                headHtml += `<th class="px-5 py-3 align-top min-w-[100px]"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">BALANCE</span></div></th>`;
-                headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">Status</span></div></th>`;
-                headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider text-center">History</span></div></th>`; 
-                thead.innerHTML = headHtml;
-            }
-
-            applyDashboardFilters();
-        }
-
-        function renderDashboardTableBody(data, rowKeys) {
-            const tbody = document.getElementById('table-body');
-            tbody.innerHTML = '';
-
-            if (!Array.isArray(data) || data.length === 0) { 
-                tbody.innerHTML = '<tr><td colspan="15" class="p-8 text-center text-gray-400 font-medium">No items match your filters.</td></tr>'; 
-                return; 
-            }
-
-            data.forEach(row => {
-                let tr = '<tr class="hover:bg-blue-50/50 transition-colors">';
-                
-                let bal = parseFloat(row.balance) || 0;
-                let reorder = parseFloat(row.reorder_level);
-                if (isNaN(reorder)) {
-                    reorder = parseFloat(row.moq); 
-                    if (isNaN(reorder)) reorder = 50; 
-                }
-
-                rowKeys.forEach(k => {
-                    let val = row[k];
-                    if (['width', 'thickness', 'moq', 'reorder_level', 'balance'].includes(k)) {
-                        val = formatPrecision(val);
-                    } else {
-                        val = (val === null || val === "") ? 'NA' : val;
-                    }
-                    
-                    if (k === 'balance') {
-                        let textClass = 'text-gray-800';
-                        if (bal === 0) textClass = 'text-red-600 bg-red-50';
-                        else if (bal <= reorder) textClass = 'text-orange-600 bg-orange-50';
-                        
-                        tr += `<td class="px-5 py-3 font-mono ${textClass} font-black">${val}</td>`;
-                    } else { 
-                        tr += `<td class="px-5 py-3 font-mono text-sm text-gray-700 whitespace-nowrap">${val}</td>`; 
-                    }
-                });
-                
-                let statusBadge = '';
-                if (bal === 0) {
-                    statusBadge = '<span class="px-3 py-1 bg-red-100 border border-red-200 text-red-700 rounded-md text-[10px] font-black tracking-wider uppercase shadow-sm whitespace-nowrap">Out of Stock</span>';
-                } else if (bal <= reorder) {
-                    statusBadge = '<span class="px-3 py-1 bg-orange-100 border border-orange-200 text-orange-700 rounded-md text-[10px] font-black tracking-wider uppercase shadow-sm whitespace-nowrap">Low Stock</span>';
+            if(viewId === 'raw') fetchRawData();
+            if(viewId === 'history') { 
+                fetchDailyBalances(); 
+                if (subTab) {
+                    loadHistoryTab(subTab);
                 } else {
-                    statusBadge = '<span class="px-3 py-1 bg-green-100 border border-green-200 text-green-700 rounded-md text-[10px] font-black tracking-wider uppercase shadow-sm whitespace-nowrap">Healthy</span>';
+                    loadHistoryTab('core'); 
                 }
-                tr += `<td class="px-5 py-3 text-center">${statusBadge}</td>`;
-
-                const rowJson = encodeURIComponent(JSON.stringify(row));
-                tr += `<td class="px-5 py-3 text-center">
-                            <button onclick="viewItemHistory('${rowJson}')" class="text-xs font-bold text-blue-700 bg-white hover:bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-md shadow-sm transition whitespace-nowrap flex items-center justify-center mx-auto gap-1">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                                View Log
-                            </button>
-                       </td>`;
-                        
-                tr += '</tr>'; tbody.innerHTML += tr;
-            });
-        }
-
-        // ==========================================
-        // INDIVIDUAL ITEM HISTORY MODAL LOGIC 
-        // ==========================================
-        function viewItemHistory(rowStr) {
-            const row = JSON.parse(decodeURIComponent(rowStr));
-            const h = row.hardness ?? row.Hardness;
-            const w = row.width ?? row.Width;
-            const t = row.thickness ?? row.Thickness;
-            const r = row.radius ?? row.Radius ?? row.type;
-            
-            openReportHistory(currentViewTable, h, w, t, r, '', '', '');
-        }
-
-        function openReportHistory(mat, h, w, t, r, startDate, endDate, flow) {
-            const formatText = (val) => (val === null || val === undefined || val === '-' || val === '') ? "NA" : String(val).trim().toUpperCase();
-            const parseNum = (val) => { let n = parseFloat(val); return isNaN(n) ? 0 : n; };
-
-            let titleDesc = `${mat} | Hard:${h || 'REGULAR'} | W:${formatPrecision(w)} T:${formatPrecision(t)} Rad:${r || 'NA'}`;
-            document.getElementById('modal-stock-title').innerText = titleDesc;
-            
-            let currentBal = '-';
-            if (fullReportData && fullReportData.sheets && fullReportData.sheets[mat] && document.getElementById('view-report').classList.contains('hidden-view') === false) {
-                 let repData = fullReportData.sheets[mat].find(x => formatText(x.Hardness)==formatText(h) && parseNum(x.Width)==parseNum(w) && parseNum(x.Thickness)==parseNum(t) && formatText(x.Radius)==formatText(r));
-                 if (repData) currentBal = formatPrecision(repData['Total Bal']);
-            } else if (currentTableData.length > 0) {
-                 let dashData = currentTableData.find(x => formatText(x.hardness)==formatText(h) && parseNum(x.width)==parseNum(w) && parseNum(x.thickness)==parseNum(t) && formatText(x.radius)==formatText(r));
-                 if (dashData) currentBal = formatPrecision(dashData.balance);
             }
-            
-            document.getElementById('modal-stock-balance').innerText = `Current Available Balance: ${currentBal} kg`;
-
-            modalHistoryData = fullHistoryData.filter(hist => {
-                if (hist.material !== mat) return false;
-                
-                let h_hard = "REGULAR", h_w = 0, h_t = 0, h_rad = "NA";
-                if (hist.desc) {
-                    const hMatch = hist.desc.match(/Hard:(.*?)\s*\|\s*W:/);
-                    const wMatch = hist.desc.match(/W:(.*?)\s*T:/);
-                    const tMatch = hist.desc.match(/T:(.*?)\s*Rad:/);
-                    const rMatch = hist.desc.match(/Rad:(.*)/);
-                    
-                    if(hMatch) h_hard = formatText(hMatch[1]) === "NA" ? "REGULAR" : formatText(hMatch[1]);
-                    if(wMatch) h_w = parseNum(wMatch[1]);
-                    if(tMatch) h_t = parseNum(tMatch[1]);
-                    if(rMatch) h_rad = formatText(rMatch[1]);
-                }
-                
-                const row_hard = formatText(h) === "NA" ? "REGULAR" : formatText(h);
-                const row_w_num = parseNum(w);
-                const row_t_num = parseNum(t);
-                const row_rad_val = formatText(r);
-                
-                return h_hard === row_hard && h_w === row_w_num && h_t === row_t_num && h_rad === row_rad_val;
-            });
-
-            document.getElementById('modal-start-date').value = startDate || '';
-            document.getElementById('modal-end-date').value = endDate || '';
-            document.getElementById('modal-flow-type').value = flow || '';
-
-            applyModalFilters();
-            document.getElementById('stock-history-modal').classList.remove('hidden');
         }
 
-        
+        function loadHistoryTab(type) {
+            currentHistoryTab = type;
+            const catDropdown = document.getElementById('hist-category');
 
-        function applyModalFilters() {
-            const startDate = document.getElementById('modal-start-date').value;
-            const endDate = document.getElementById('modal-end-date').value;
-            const flowType = document.getElementById('modal-flow-type').value;
-
-            let filtered = modalHistoryData.filter(item => {
-                if (startDate && item.date < startDate) return false;
-                if (endDate && item.date > endDate) return false;
-                if (flowType && item.type !== flowType) return false;
-                return true;
-            });
-
-            filtered.sort((a, b) => {
-                const getActionMs = (dateStr, timeStr) => {
-                    if (!dateStr) return 0;
-                    const cleanTime = (!timeStr || timeStr === '-') ? '00:00:00' : timeStr;
-                    const d = new Date(`${dateStr}T${cleanTime}`);
-                    return isNaN(d.getTime()) ? 0 : d.getTime();
-                };
-                const getEntryMs = (entryStr, fallbackDate, fallbackTime) => {
-                    if (entryStr && String(entryStr).includes('-')) {
-                        const d = new Date(String(entryStr).replace(' ', 'T'));
-                        if (!isNaN(d.getTime())) return d.getTime();
-                    }
-                    return getActionMs(fallbackDate, fallbackTime);
-                };
-                return getEntryMs(b.entry_timestamp, b.date, b.time) - getEntryMs(a.entry_timestamp, a.date, a.time);
-            });
-
-            renderModalHistoryTable(filtered);
-        }
-
-        function renderModalHistoryTable(historyArray) {
-            const tbody = document.getElementById('modal-history-body');
-            tbody.innerHTML = '';
-
-            if(historyArray.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 font-medium">No transactions found matching your filters.</td></tr>`;
+            if (type === 'core') {
+                document.getElementById('tab-hist-core').classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+                document.getElementById('tab-hist-core').classList.remove('text-gray-500');
+                document.getElementById('tab-hist-raw').classList.remove('bg-white', 'text-emerald-600', 'shadow-sm');
+                document.getElementById('tab-hist-raw').classList.add('text-gray-500');
+                if (catDropdown) catDropdown.style.display = 'inline-block';
             } else {
-                historyArray.forEach(item => {
-                    const isOut = item.type === 'OUT';
-                    const colorClass = isOut ? 'text-red-600' : 'text-green-600';
-                    const sign = isOut ? '-' : '+';
-                    const badge = isOut
-                        ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>'
-                        : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
-                    
-                    const docHtml = (item.document_no && item.document_no !== '-') 
-                        ? `<div class="font-mono text-gray-500 font-bold text-xs">#${item.document_no}</div>` 
-                        : `<span class="text-gray-300">-</span>`;
-
-                    let entryDateHtml = `<span class="text-gray-300">-</span>`;
-                    if (item.entry_timestamp && String(item.entry_timestamp).includes('-')) {
-                        const parts = String(item.entry_timestamp).split(' ');
-                        entryDateHtml = `<div class="font-mono text-purple-700 font-bold">${parts[0]}</div><div class="font-mono text-purple-400 text-[10px]">${parts[1] || ''}</div>`;
-                    }
-
-                    tbody.innerHTML += `
-                        <tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50">
-                            <td class="px-6 py-3 text-sm font-mono text-gray-500 font-bold">${item.date}</td>
-                            <td class="px-6 py-3 text-sm bg-purple-50/30">${entryDateHtml}</td>
-                            <td class="px-6 py-3 text-center">${badge}</td>
-                            <td class="px-6 py-3">${docHtml}</td>
-                            <td class="px-6 py-3 font-black ${colorClass} text-right text-sm">${sign} ${formatPrecision(item.qty)} kg</td>
-                        </tr>
-                    `;
-                });
+                document.getElementById('tab-hist-raw').classList.add('bg-white', 'text-emerald-600', 'shadow-sm');
+                document.getElementById('tab-hist-raw').classList.remove('text-gray-500');
+                document.getElementById('tab-hist-core').classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+                document.getElementById('tab-hist-core').classList.add('text-gray-500');
+                if (catDropdown) catDropdown.style.display = 'none';
             }
+            applyHistoryFilters();
         }
 
-        function exportModalExcel() {
-            let csv = "Action Date,Entry Date,Flow,Document No,Quantity\n";
-            const tableRows = document.querySelectorAll('#modal-history-body tr');
-            if (tableRows.length === 0 || tableRows[0].innerText.includes("No transactions")) { alert("No data to export"); return; }
-            
-            tableRows.forEach(tr => {
-                const cols = tr.querySelectorAll('td');
-                if (cols.length < 5) return;
-                const actionDate = cols[0].innerText.trim().replace(/\n/g, ' ');
-                const entryDate = cols[1].innerText.trim().replace(/\n/g, ' ');
-                const flow = cols[2].innerText.trim();
-                const doc = cols[3].innerText.trim();
-                const qty = cols[4].innerText.trim();
-                csv += `"${actionDate}","${entryDate}","${flow}","${doc}","${qty}"\n`;
-            });
-            
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a'); 
-            a.href = url; 
-            a.download = `Item_Ledger_${new Date().toISOString().split('T')[0]}.csv`; 
-            a.click();
-        }
-
-        function exportModalPDF() {
-            const { jsPDF } = window.jspdf; const doc = new jsPDF(); 
-            const title = document.getElementById('modal-stock-title').innerText;
-            doc.text(`Item Ledger: ${title}`, 14, 15);
-            doc.autoTable({ html: '#modal-history-body', startY: 20, theme: 'striped', headStyles: { fillColor: [37, 99, 235] }, styles: { fontSize: 9 } });
-            doc.save(`Item_Ledger_${new Date().toISOString().split('T')[0]}.pdf`);
-        }
-
-        function closeStockHistoryModal() {
-            document.getElementById('stock-history-modal').classList.add('hidden');
-        }
-
-        // ==========================================
-        // DUAL DATE SORTING LOGIC FOR HISTORY TAB
-        // ==========================================
         function applyHistoryFilters() {
             const startDate = document.getElementById('hist-start-date').value;
             const endDate = document.getElementById('hist-end-date').value;
             const transType = document.getElementById('hist-type').value;
-            const category = document.getElementById('hist-category').value;
-            const sortBy = document.getElementById('hist-sort').value;
+            
+            const categoryEl = document.getElementById('hist-category');
+            const category = categoryEl ? categoryEl.value : "";
+            const sortEl = document.getElementById('hist-sort');
+            const sortBy = sortEl ? sortEl.value : "entry-desc";
 
-            let filteredHistory = fullHistoryData.filter(item => {
+            let baseData = currentHistoryTab === 'core' ? fullHistoryData : rawHistoryData;
+            if (!Array.isArray(baseData)) baseData = [];
+
+            let filteredHistory = baseData.filter(item => {
                 if (startDate && item.date < startDate) return false;
                 if (endDate && item.date > endDate) return false;
                 if (transType && item.type !== transType) return false;
-                if (category && item.material !== category) return false;
+                if (currentHistoryTab === 'core' && category && item.material !== category) return false;
                 return true;
             });
 
             filteredHistory.sort((a, b) => {
                 const getActionMs = (dateStr, timeStr) => {
                     if (!dateStr) return 0;
-                    const cleanTime = (!timeStr || timeStr === '-') ? '00:00:00' : timeStr;
+                    const cleanTime = (!timeStr || timeStr === '-' || timeStr === 'undefined') ? '00:00:00' : timeStr;
                     const d = new Date(`${dateStr}T${cleanTime}`);
                     return isNaN(d.getTime()) ? 0 : d.getTime();
                 };
-                
                 const getEntryMs = (entryStr, fallbackDate, fallbackTime) => {
                     if (entryStr && String(entryStr).includes('-')) {
                         const d = new Date(String(entryStr).replace(' ', 'T'));
@@ -1064,111 +740,325 @@
         }
 
         function renderHistoryTable(historyArray) {
-            const fullHistoryBody = document.getElementById('full-history-body');
-            fullHistoryBody.innerHTML = '';
+            const head = document.getElementById('history-header-row');
+            const tbody = document.getElementById('full-history-body');
             
-            if(historyArray.length === 0) {
-                fullHistoryBody.innerHTML = '<tr><td colspan=\"10\" class=\"px-6 py-8 text-center text-gray-400 font-medium\">No transactions found matching your filters.</td></tr>';
+            if (!head || !tbody) return; 
+            tbody.innerHTML = '';
+
+            if (currentHistoryTab === 'core') {
+                head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-purple-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Material</th><th class="px-5 py-3">Hardness</th><th class="px-5 py-3">Width</th><th class="px-5 py-3">Thickness</th><th class="px-5 py-3">Radius</th><th class="px-5 py-3 text-right">Quantity</th>';
             } else {
-                historyArray.forEach(item => {
-                    const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
-                    const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-[10px] font-black tracking-wide shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-[10px] font-black tracking-wide shadow-sm">IN</span>';
-                    
-                    const docHtml = (item.document_no && item.document_no !== '-') 
-                        ? `<div class="text-[11px] text-blue-600 font-bold whitespace-nowrap">#${item.document_no}</div>` 
-                        : `<span class="text-gray-300">-</span>`;
-
-                    let entryDateHtml = `<span class="text-gray-300">-</span>`;
-                    if (item.entry_timestamp && String(item.entry_timestamp).includes('-')) {
-                        const parts = String(item.entry_timestamp).split(' ');
-                        entryDateHtml = `<div class="font-mono text-purple-700 font-bold">${parts[0]}</div><div class="font-mono text-purple-400 text-xs">${parts[1] || ''}</div>`;
-                    }
-
-                    // FIXED Regex mapping for main history table as well
-                    let h_hard = "-", h_w = "-", h_t = "-", h_rad = "-";
-                    if (item.desc) {
-                        const hMatch = item.desc.match(/Hard:(.*?)\s*\|\s*W:/);
-                        const wMatch = item.desc.match(/W:(.*?)\s*T:/);
-                        const tMatch = item.desc.match(/T:(.*?)\s*Rad:/);
-                        const rMatch = item.desc.match(/Rad:(.*)/);
-                        
-                        if(hMatch) h_hard = hMatch[1].trim();
-                        if(wMatch) h_w = formatPrecision(wMatch[1].trim());
-                        if(tMatch) h_t = formatPrecision(tMatch[1].trim());
-                        if(rMatch) h_rad = rMatch[1].trim() || "NA";
-                    }
-
-                    fullHistoryBody.innerHTML += `
-                    <tr class="hover:bg-blue-50/50 transition-colors">
-                        <td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date}</td>
-                        <td class="px-5 py-4 text-sm bg-purple-50/30">${entryDateHtml}</td>
-                        <td class="px-5 py-4">${badge}</td>
-                        <td class="px-5 py-4">${docHtml}</td>
-                        <td class="px-5 py-4 text-sm font-black text-gray-800">${item.material}</td>
-                        <td class="px-5 py-4 text-sm font-medium text-gray-800">${h_hard}</td>
-                        <td class="px-5 py-4 text-sm font-mono text-gray-600">${h_w}</td>
-                        <td class="px-5 py-4 text-sm font-mono text-gray-600">${h_t}</td>
-                        <td class="px-5 py-4 text-sm font-medium text-gray-800">${h_rad}</td>
-                        <td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)} kg</td>
-                    </tr>`;
-                });
+                head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-emerald-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Item No</th><th class="px-5 py-3">Material</th><th class="px-5 py-3">Make</th><th class="px-5 py-3 text-right">Quantity</th>';
             }
+
+            if(!historyArray || historyArray.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="px-6 py-8 text-center text-gray-400 font-medium">No transactions found matching your filters.</td></tr>';
+                return;
+            }
+
+            historyArray.forEach(item => {
+                const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
+                const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
+                
+                const docVal = item.document_no || item.doc_no;
+                const docHtml = (docVal && docVal !== '-') ? `<div class="text-[11px] text-blue-600 font-bold whitespace-nowrap">#${docVal}</div>` : `<span class="text-gray-300">-</span>`;
+
+                let entryDateHtml = `<span class="text-gray-300">-</span>`;
+                if (item.entry_timestamp && String(item.entry_timestamp).includes('-')) {
+                    const parts = String(item.entry_timestamp).split(' ');
+                    entryDateHtml = `<div class="font-mono text-gray-600 font-bold">${parts[0]}</div><div class="font-mono text-gray-400 text-xs">${parts[1] || ''}</div>`;
+                }
+
+                if (currentHistoryTab === 'core') {
+                    let h_hard = "-", h_w = "-", h_t = "-", h_rad = "-";
+                    let cleanDesc = item.desc || "";
+                    if (cleanDesc) {
+                        const hMatch = cleanDesc.match(/Hard:(.*?)\s*\|\s*W:/); const wMatch = cleanDesc.match(/W:(.*?)\s*T:/);
+                        const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/); const rMatch = cleanDesc.match(/Rad:(.*)/);
+                        if(hMatch && hMatch[1]) h_hard = hMatch[1].trim(); 
+                        if(wMatch && wMatch[1]) h_w = formatPrecision(wMatch[1].trim()); 
+                        if(tMatch && tMatch[1]) h_t = formatPrecision(tMatch[1].trim()); 
+                        if(rMatch && rMatch[1]) h_rad = rMatch[1].trim() || "NA";
+                    }
+                    tbody.innerHTML += `<tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-purple-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-gray-800">${item.material || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_hard}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_w}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_t}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_rad}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)} kg</td></tr>`;
+                } else {
+                    tbody.innerHTML += `<tr class="hover:bg-emerald-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-emerald-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-emerald-800">${item.item || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${item.material || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-600">${item.make || '-'}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)}</td></tr>`;
+                }
+            });
+        }
+
+        async function fetchDailyBalances() {
+            try {
+                const res = await fetch('/api/history/daily-balances');
+                if(!res.ok) return;
+                const data = await res.json();
+                const tbody = document.getElementById('daily-balance-body');
+                if(!tbody) return;
+                tbody.innerHTML = '';
+                data.forEach(row => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-5 py-3 font-bold text-gray-600">${row.date}</td>
+                            <td class="px-5 py-3 font-black text-orange-600">${formatPrecision(row.CU)}</td>
+                            <td class="px-5 py-3 font-black text-slate-600">${formatPrecision(row.Aluminium)}</td>
+                            <td class="px-5 py-3 font-black text-yellow-600">${formatPrecision(row.Brass)}</td>
+                            <td class="px-5 py-3 font-black text-indigo-600">${formatPrecision(row.Raw)}</td>
+                        </tr>
+                    `;
+                });
+            } catch(e) {}
+        }
+
+        function exportDailyBalExcel() {
+            const tableRows = document.querySelectorAll('#daily-balance-body tr');
+            if(tableRows.length === 0) return alert("No data to export.");
+            let csv = "Date,Copper (CU),Aluminium,Brass,Raw Material\n";
+            tableRows.forEach(tr => {
+                const cols = tr.querySelectorAll('td'); if (cols.length < 5) return;
+                csv += `"${cols[0].innerText}","${cols[1].innerText}","${cols[2].innerText}","${cols[3].innerText}","${cols[4].innerText}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a'); a.href = window.URL.createObjectURL(blob); 
+            a.download = `Daily_Closing_Balances_${new Date().toISOString().split('T')[0]}.csv`; a.click();
+        }
+
+        function exportDailyBalPDF() {
+            if(document.querySelectorAll('#daily-balance-body tr').length === 0) return alert("No data to export.");
+            const { jsPDF } = window.jspdf; const doc = new jsPDF(); 
+            doc.text(`Daily Closing Balances (${new Date().toLocaleDateString()})`, 14, 15);
+            doc.autoTable({ html: '#daily-balance-table', startY: 20, theme: 'striped', headStyles: { fillColor: [71, 85, 105] }, styles: { fontSize: 9 } });
+            doc.save(`Daily_Closing_Balances_${new Date().toISOString().split('T')[0]}.pdf`);
+        }
+
+        // ==========================================
+        // RAW MATERIAL LOGIC
+        // ==========================================
+        function setRawMode(mode) {
+            rawTransactionMode = mode;
+            const btnOut = document.getElementById('raw-mode-out'), btnIn = document.getElementById('raw-mode-in'), submitBtn = document.getElementById('raw-submit-btn');
+            const docDiv = document.getElementById('raw-doc-div');
+
+            if (mode === 'IN') {
+                btnIn.classList.add('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.remove('text-gray-500');
+                btnOut.classList.remove('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.add('text-gray-500');
+                submitBtn.classList.replace('bg-red-600', 'bg-green-600'); submitBtn.classList.replace('hover:bg-red-700', 'hover:bg-green-700');
+                submitBtn.innerText = 'Add Stock (Inward)'; docDiv.classList.remove('hidden'); 
+            } else {
+                btnOut.classList.add('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.remove('text-gray-500');
+                btnIn.classList.remove('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.add('text-gray-500');
+                submitBtn.classList.replace('bg-green-600', 'bg-red-600'); submitBtn.classList.replace('hover:bg-green-700', 'hover:bg-red-700');
+                submitBtn.innerText = 'Submit Deduction (Outward)'; docDiv.classList.add('hidden'); 
+            }
+        }
+
+        async function fetchRawData() {
+            showLoader("Loading Raw Materials...");
+            try {
+                const res = await fetch('/api/raw/inventory');
+                rawData = await res.json();
+                if(!Array.isArray(rawData)) rawData = [];
+                const totalBal = rawData.reduce((sum, r) => sum + (parseFloat(r.balance) || 0), 0);
+                document.getElementById('raw-total-items').innerText = formatPrecision(totalBal);
+                
+                const datalist = document.getElementById('raw-item-list');
+                datalist.innerHTML = '';
+                rawData.forEach(r => datalist.innerHTML += `<option value="${r.item}">`);
+                renderRawTable();
+
+                const histRes = await fetch('/api/raw/history');
+                const rawHistJson = await histRes.json();
+                rawHistoryData = Array.isArray(rawHistJson) ? rawHistJson : [];
+                
+                const miniLogDiv = document.getElementById('raw-mini-history-log');
+                miniLogDiv.innerHTML = '';
+                if(rawHistoryData.length === 0) {
+                    miniLogDiv.innerHTML = '<p class="text-xs text-gray-400 italic">No transactions yet.</p>';
+                } else {
+                    rawHistoryData.slice(0, 5).forEach(item => {
+                        const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
+                        const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
+                        const docHtml = (item.doc_no && item.doc_no !== '-') ? `<span class="text-[10px] text-emerald-600 font-bold ml-2">#${item.doc_no}</span>` : '';
+                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.item}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${item.material || ''} - ${item.make || ''}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)}</div></div>`;
+                    });
+                }
+            } catch(e) { }
+            hideLoader();
+        }
+
+        function renderRawTable() {
+            const search = document.getElementById('raw-search').value.toLowerCase();
+            const tbody = document.getElementById('raw-table-body');
+            tbody.innerHTML = '';
+            
+            rawData.filter(r => (String(r.item || '') + String(r.material || '') + String(r.make || '') + String(r.description || '')).toLowerCase().includes(search)).forEach(r => {
+                let textClass = 'text-gray-800';
+                let reorder = parseFloat(r.reorder_level) || parseFloat(r.moq) || 0;
+                let bal = parseFloat(r.balance) || 0;
+                
+                if (bal <= 0) textClass = 'text-red-600 bg-red-50';
+                else if (reorder > 0 && bal <= reorder) textClass = 'text-orange-600 bg-orange-50';
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-indigo-50/50 border-b border-gray-100 transition-colors">
+                        <td class="px-6 py-4 text-sm font-black text-indigo-800">${r.item}</td>
+                        <td class="px-6 py-4 text-sm font-bold text-gray-600">${r.document_no || '-'}</td>
+                        <td class="px-6 py-4 text-sm font-bold text-gray-600">${r.material || '-'}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-500">${r.make || '-'}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-500">${r.description || '-'}</td>
+                        <td class="px-6 py-4 text-sm font-mono text-gray-500">${formatPrecision(r.moq)}</td>
+                        <td class="px-6 py-4 text-sm font-mono text-gray-500">${formatPrecision(r.reorder_level)}</td>
+                        <td class="px-6 py-4 text-sm font-mono font-black ${textClass}">${formatPrecision(r.balance)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function autoFillRawDetails() {
+            const input = document.getElementById('raw-item-input').value.trim().toUpperCase();
+            const match = rawData.find(r => r.item.toUpperCase() === input);
+            document.getElementById('raw-mat-display').innerText = match ? (match.material || 'N/A') : '-';
+            document.getElementById('raw-make-display').innerText = match ? (match.make || 'N/A') : '-';
+            document.getElementById('raw-desc-display').innerText = match ? (match.description || 'N/A') : '-';
+        }
+
+        async function submitRawTransaction(e) {
+            e.preventDefault();
+            const payload = { 
+                item: document.getElementById('raw-item-input').value.trim(), quantity: document.getElementById('raw-qty').value, 
+                action_date: document.getElementById('raw-date').value, document_no: document.getElementById('raw-doc').value.trim() 
+            };
+            const endpoint = rawTransactionMode === 'IN' ? '/api/raw/add' : '/api/raw/use';
+
+            showLoader("Processing...");
+            try {
+                const res = await fetch(endpoint, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                if(res.ok) {
+                    const result = await res.json();
+                    document.getElementById('raw-item-input').value = ''; document.getElementById('raw-qty').value = ''; document.getElementById('raw-doc').value = '';
+                    autoFillRawDetails(); await fetchRawData();
+                    if (rawTransactionMode === 'OUT' && result.is_low_stock) {
+                        alert(`⚠️ LOW STOCK WARNING!\nThe remaining balance for this Raw Material is now ${result.remaining}, which is at or below its Reorder Level.`);
+                    }
+                } else { const result = await res.json(); alert(result.detail || result.message); }
+            } catch(e) { alert("Network error"); }
+            hideLoader();
+        }
+
+        // ==========================================
+        // CORE STOCK LOGIC
+        // ==========================================
+        function setModeUI(mode) {
+            transactionMode = mode;
+            const btnOut = document.getElementById('mode-out'), btnIn = document.getElementById('mode-in'), submitBtn = document.getElementById('submit-btn'), docNoField = document.getElementById('field-document-no');
+            if (mode === 'IN') {
+                btnIn.classList.add('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.remove('text-gray-500');
+                btnOut.classList.remove('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.add('text-gray-500');
+                submitBtn.classList.replace('bg-red-600', 'bg-green-600'); submitBtn.classList.replace('hover:bg-red-700', 'hover:bg-green-700');
+                submitBtn.innerText = 'Add Stock (Inward)'; docNoField.classList.remove('hidden'); 
+            } else {
+                btnOut.classList.add('bg-white', 'shadow-sm', 'text-red-600'); btnOut.classList.remove('text-gray-500');
+                btnIn.classList.remove('bg-white', 'shadow-sm', 'text-green-600'); btnIn.classList.add('text-gray-500');
+                submitBtn.classList.replace('bg-green-600', 'bg-red-600'); submitBtn.classList.replace('hover:bg-green-700', 'hover:bg-red-700');
+                submitBtn.innerText = 'Submit Deduction (Outward)'; docNoField.classList.add('hidden'); 
+            }
+        }
+
+        function toggleFields(triggerLoad = false) {
+            const mat = document.getElementById('use-material').value;
+            if (mat === 'Brass') { 
+                document.getElementById('label-width').innerText = 'Width / Dia'; document.getElementById('use-radius').value = 'NA'; 
+            } else { 
+                document.getElementById('label-width').innerText = 'Width';
+                if (document.getElementById('use-radius').value === 'NA') document.getElementById('use-radius').value = 'CR'; 
+            }
+            if (triggerLoad) loadTable(mat);
+        }
+
+        async function submitTransaction(e) {
+            e.preventDefault();
+            if (transactionMode === 'IN') {
+                const docVal = document.getElementById('use-document-no').value.trim();
+                if (!docVal) { alert("Document Number is compulsory when adding new stock."); return; }
+            }
+
+            const mat = document.getElementById('use-material').value;
+            const btn = document.getElementById('submit-btn');
+
+            const originalText = btn.innerText; btn.innerText = 'Processing...';
+            showLoader("Saving Transaction...", "Updating database securely");
+            
+            const rawW = document.getElementById('use-width').value; const rawT = document.getElementById('use-thickness').value;
+            const wVal = (rawW.toUpperCase() === 'NA' || rawW.toUpperCase() === 'N/A' || rawW === '-') ? 0 : parseFloat(rawW);
+            const tVal = (rawT.toUpperCase() === 'NA' || rawT.toUpperCase() === 'N/A' || rawT === '-') ? 0 : parseFloat(rawT);
+
+            const endpoint = transactionMode === 'IN' ? `/api/add/${mat}` : `/api/use/${mat}`;
+            const payload = {
+                quantity: parseFloat(document.getElementById('use-qty').value), hardness: document.getElementById('use-hardness').value || "REGULAR",
+                width: isNaN(wVal) ? null : wVal, thickness: isNaN(tVal) ? null : tVal,
+                radius: document.getElementById('use-radius').value || null, action_date: document.getElementById('action-date').value,
+                document_no: document.getElementById('use-document-no')?.value || "", admin_password: null,
+                remark: document.getElementById('use-remark')?.value || ""
+            };
+
+            try {
+                const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await res.json();
+                if (res.ok) { 
+                    document.getElementById('use-qty').value = ''; document.getElementById('use-document-no').value = ''; 
+                    const remField = document.getElementById('use-remark');
+                    if(remField) remField.value = '';
+                    if (transactionMode === 'OUT' && result.is_low_stock) {
+                        alert(`⚠️ LOW STOCK WARNING!\nThe remaining balance for this item is now ${result.remaining} kg, which is at or below its Reorder Level.`);
+                    }
+                    await fetchDashboardData(); 
+                } else { alert(`Error: ${result.detail}`); hideLoader(); }
+            } catch (err) { alert("Network error."); hideLoader(); } 
+            finally { btn.innerText = originalText; }
         }
 
         async function fetchDashboardData() {
             showLoader("Loading Dashboard...", "Fetching latest inventory counts");
+            
             try {
-                const sumRes = await fetch('/api/summary'); const summary = await sumRes.json();
-                document.getElementById('sum-cu').innerText = formatPrecision(summary.CU) + ' kg'; document.getElementById('sum-al').innerText = formatPrecision(summary.Aluminium) + ' kg'; document.getElementById('sum-br').innerText = formatPrecision(summary.Brass) + ' kg';
-                renderChart(summary);
-
-                const histRes = await fetch('/api/history'); 
-                fullHistoryData = await histRes.json(); 
-                
-                fullHistoryData.sort((a, b) => {
-                    const getActionMs = (dateStr, timeStr) => {
-                        if (!dateStr) return 0;
-                        const cleanTime = (!timeStr || timeStr === '-') ? '00:00:00' : timeStr;
-                        const d = new Date(`${dateStr}T${cleanTime}`);
-                        return isNaN(d.getTime()) ? 0 : d.getTime();
-                    };
-                    const getEntryMs = (entryStr, fallbackDate, fallbackTime) => {
-                        if (entryStr && String(entryStr).includes('-')) {
-                            const d = new Date(String(entryStr).replace(' ', 'T'));
-                            if (!isNaN(d.getTime())) return d.getTime();
-                        }
-                        return getActionMs(fallbackDate, fallbackTime);
-                    };
-                    return getEntryMs(b.entry_timestamp, b.date, b.time) - getEntryMs(a.entry_timestamp, a.date, a.time);
-                });
-
-                const miniLogDiv = document.getElementById('mini-history-log');
-                miniLogDiv.innerHTML = ''; 
-                
-                if(fullHistoryData.length === 0) {
-                    miniLogDiv.innerHTML = '<p class="text-xs text-gray-400 italic">No transactions yet.</p>'; 
-                } else {
-                    fullHistoryData.slice(0, 5).forEach(item => {
-                        const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
-                        const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 border border-green-200 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
-                        
-                        const docHtml = (item.document_no && item.document_no !== '-') ? `<span class="text-[10px] text-blue-600 font-bold ml-2">#${item.document_no}</span>` : '';
-
-                        let cleanDesc = item.desc;
-                        
-                        // FIXED replacement targeting for the mini log
-                        const wMatch = item.desc.match(/W:(.*?)\s*T:/);
-                        const tMatch = item.desc.match(/T:(.*?)\s*Rad:/);
-                        if (wMatch) cleanDesc = cleanDesc.replace(`W:${wMatch[1]}`, `W:${formatPrecision(wMatch[1].trim())} `);
-                        if (tMatch) cleanDesc = cleanDesc.replace(`T:${tMatch[1]}`, `T:${formatPrecision(tMatch[1].trim())} `);
-
-                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${cleanDesc}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)} kg</div></div>`;
-                    });
+                const sumRes = await fetch('/api/summary'); 
+                if (sumRes.ok) {
+                    const summary = await sumRes.json();
+                    document.getElementById('sum-cu').innerText = formatPrecision(summary.CU) + ' kg'; 
+                    document.getElementById('sum-al').innerText = formatPrecision(summary.Aluminium) + ' kg'; 
+                    document.getElementById('sum-br').innerText = formatPrecision(summary.Brass) + ' kg';
                 }
-                
-                applyHistoryFilters();
-                
-            } catch (err) { console.error("Dashboard data fetch failed:", err); }
+            } catch (err) { console.error("Summary fetch failed:", err); }
+
+            try {
+                const histRes = await fetch('/api/history'); 
+                if (histRes.ok) {
+                    const hData = await histRes.json(); 
+                    fullHistoryData = Array.isArray(hData) ? hData : [];
+                    
+                    const miniLogDiv = document.getElementById('mini-history-log');
+                    miniLogDiv.innerHTML = ''; 
+                    
+                    if(fullHistoryData.length === 0) {
+                        miniLogDiv.innerHTML = '<p class="text-xs text-gray-400 italic">No transactions yet.</p>'; 
+                    } else {
+                        fullHistoryData.slice(0, 5).forEach(item => {
+                            const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
+                            const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
+                            const docHtml = (item.document_no && item.document_no !== '-') ? `<span class="text-[10px] text-blue-600 font-bold ml-2">#${item.document_no}</span>` : '';
+
+                            let cleanDesc = String(item.desc || "");
+                            if (cleanDesc) {
+                                const wMatch = cleanDesc.match(/W:(.*?)\s*T:/); const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/);
+                                if (wMatch && wMatch[1]) cleanDesc = cleanDesc.replace(`W:${wMatch[1]}`, `W:${formatPrecision(wMatch[1].trim())} `);
+                                if (tMatch && tMatch[1]) cleanDesc = cleanDesc.replace(`T:${tMatch[1]}`, `T:${formatPrecision(tMatch[1].trim())} `);
+                            }
+
+                            miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${cleanDesc}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)} kg</div></div>`;
+                        });
+                    }
+                }
+            } catch (err) { console.error("History fetch failed:", err); }
             
             await loadTable(currentViewTable);
             hideLoader();
@@ -1184,126 +1074,192 @@
 
             try {
                 const res = await fetch(`/api/inventory/${material}`); 
-                currentTableData = await res.json(); 
-                
+                let tData = await res.json(); 
+                currentTableData = Array.isArray(tData) ? tData : [];
                 document.getElementById('table-head').innerHTML = ''; 
                 buildDashboardFilters(material); 
                 renderDashboardTable(currentTableData);
+            } catch (err) {}
+        }
+
+        function buildDashboardFilters(material) {
+            const filterDiv = document.getElementById('dynamic-filters');
+            filterDiv.innerHTML = `
+                <div class="flex items-center gap-2 border-r border-gray-200 pr-4">
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" id="filter-search" placeholder="Quick search..." class="border-none bg-transparent focus:ring-0 text-sm w-48 outline-none text-gray-700 placeholder-gray-400 font-medium" onkeyup="applyDashboardFilters()">
+                </div>
+                <select id="filter-stock-status" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm shadow-sm focus:ring-blue-500 font-bold text-gray-700 bg-white" onchange="applyDashboardFilters()">
+                    <option value="ALL">📦 All Stock Levels</option>
+                    <option value="HEALTHY">🟢 Healthy (Above Threshold)</option>
+                    <option value="LOW">🟠 Low Stock (Below Threshold)</option>
+                    <option value="OUT">🔴 Out of Stock (0)</option>
+                </select>
+                <button onclick="clearAllFilters()" class="text-xs font-bold text-gray-500 hover:text-red-600 underline ml-auto">Clear Filters</button>
+            `;
+        }
+
+        function clearAllFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-stock-status').value = 'ALL';
+            if (currentTableData && currentTableData.length > 0) {
+                Object.keys(currentTableData[0]).filter(k => !['id','document_no','balance'].includes(k)).forEach(k => {
+                    const el = document.getElementById(`filter-col-${k}`);
+                    if (el) el.value = '';
+                });
+            }
+            applyDashboardFilters();
+        }
+
+        function applyDashboardFilters() {
+            if(!currentTableData || currentTableData.length === 0) return renderDashboardTableBody([], []);
+
+            const search = document.getElementById('filter-search')?.value.toLowerCase() || '';
+            const stockStatus = document.getElementById('filter-stock-status')?.value || 'ALL';
+            const filterKeys = Object.keys(currentTableData[0]).filter(k => !['id','document_no','balance'].includes(k));
+            let colFilters = {};
+            
+            filterKeys.forEach(k => {
+                const el = document.getElementById(`filter-col-${k}`);
+                if (el && el.value) { colFilters[k] = el.value; }
+            });
+
+            filterKeys.forEach(k => {
+                const validRowsForK = currentTableData.filter(row => {
+                    const bal = parseFloat(row.balance) || 0;
+                    let reorder = parseFloat(row.reorder_level); if (isNaN(reorder)) reorder = parseFloat(row.moq) || 50;
+
+                    if (stockStatus === 'HEALTHY' && bal <= reorder) return false;
+                    if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
+                    if (stockStatus === 'OUT' && bal > 0) return false;
+                    if (search && !Object.values(row).join(' ').toLowerCase().includes(search)) return false;
+
+                    for (let otherK in colFilters) {
+                        if (otherK === k) continue; 
+                        if (((row[otherK] === null || row[otherK] === '') ? 'NA' : String(row[otherK]).trim().toUpperCase()) !== colFilters[otherK]) return false;
+                    }
+                    return true;
+                });
+
+                const uniqueVals = [...new Set(validRowsForK.map(r => (r[k] === null || r[k] === '') ? 'NA' : String(r[k]).trim().toUpperCase()))].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
+                const selectEl = document.getElementById(`filter-col-${k}`);
+                if (selectEl) {
+                    const currentVal = colFilters[k] || ''; 
+                    let optionsHtml = '<option value="">All</option>';
+                    uniqueVals.forEach(v => {
+                        const cleanV = (['width', 'thickness'].includes(k)) ? formatPrecision(v) : v;
+                        optionsHtml += `<option value="${v}" ${v === currentVal ? 'selected' : ''}>${cleanV}</option>`;
+                    });
+                    selectEl.innerHTML = optionsHtml;
+                    if (currentVal && !uniqueVals.includes(currentVal)) { selectEl.value = ''; delete colFilters[k]; }
+                }
+            });
+
+            const filteredData = currentTableData.filter(row => {
+                const bal = parseFloat(row.balance) || 0;
+                let reorder = parseFloat(row.reorder_level); if (isNaN(reorder)) reorder = parseFloat(row.moq) || 50;
+                if (stockStatus === 'HEALTHY' && bal <= reorder) return false;
+                if (stockStatus === 'LOW' && (bal <= 0 || bal > reorder)) return false;
+                if (stockStatus === 'OUT' && bal > 0) return false;
+                for (let k in colFilters) { if (((row[k] === null || row[k] === '') ? 'NA' : String(row[k]).trim().toUpperCase()) !== colFilters[k]) return false; }
+                if (search && !Object.values(row).join(' ').toLowerCase().includes(search)) return false;
+                return true;
+            });
+
+            renderDashboardTableBody(filteredData, filterKeys);
+        }
+
+        function renderDashboardTable(data) {
+            const thead = document.getElementById('table-head');
+            if (data && data.length > 0 && thead.innerHTML === '') {
+                const headerKeys = Object.keys(data[0]).filter(k => !['id','document_no','balance'].includes(k)); 
+                let headHtml = '';
+                headerKeys.forEach(k => { 
+                    headHtml += `<th class="px-5 py-3 align-top min-w-[130px]"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase">${k.replace('_', ' ')}</span><select id="filter-col-${k}" onchange="applyDashboardFilters()" class="w-full text-[10px] font-bold text-blue-700 bg-white border border-blue-200 rounded px-1.5 py-1 shadow-sm focus:border-blue-500"><option value="">All</option></select></div></th>`; 
+                });
+                headHtml += `<th class="px-5 py-3 align-top min-w-[100px]"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase text-center">BALANCE</span></div></th>`;
+                headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase text-center">Status</span></div></th>`;
+                headHtml += `<th class="px-5 py-3 align-top w-24"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase text-center">History</span></div></th>`; 
+                thead.innerHTML = headHtml;
+            }
+            applyDashboardFilters();
+        }
+
+        function renderDashboardTableBody(data, rowKeys) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            if (!data || data.length === 0) return tbody.innerHTML = '<tr><td colspan="15" class="p-8 text-center text-gray-400 font-medium">No items match your filters.</td></tr>'; 
+
+            data.forEach(row => {
+                let tr = '<tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50">';
+                let bal = parseFloat(row.balance) || 0;
+                let reorder = parseFloat(row.reorder_level); if (isNaN(reorder)) reorder = parseFloat(row.moq) || 50;
+
+                rowKeys.forEach(k => {
+                    let val = row[k];
+                    val = (['width', 'thickness', 'moq', 'reorder_level'].includes(k)) ? formatPrecision(val) : ((val === null || val === "") ? 'NA' : val);
+                    tr += `<td class="px-5 py-3 font-mono text-sm text-gray-700 whitespace-nowrap">${val}</td>`; 
+                });
                 
-            } catch (err) { console.error("Table failed to load:", err); }
+                let textClass = bal === 0 ? 'text-red-600 bg-red-50' : (bal <= reorder ? 'text-orange-600 bg-orange-50' : 'text-gray-800');
+                tr += `<td class="px-5 py-3 font-mono ${textClass} font-black text-center">${formatPrecision(bal)}</td>`;
+                
+                let statusBadge = bal === 0 ? '<span class="px-3 py-1 bg-red-100 text-red-700 rounded-md text-[10px] font-black uppercase">Out of Stock</span>' : (bal <= reorder ? '<span class="px-3 py-1 bg-orange-100 text-orange-700 rounded-md text-[10px] font-black uppercase">Low Stock</span>' : '<span class="px-3 py-1 bg-green-100 text-green-700 rounded-md text-[10px] font-black uppercase">Healthy</span>');
+                tr += `<td class="px-5 py-3 text-center">${statusBadge}</td>`;
+
+                const rowJson = encodeURIComponent(JSON.stringify(row));
+                tr += `<td class="px-5 py-3 text-center"><button onclick="viewItemHistory('${rowJson}')" class="text-xs font-bold text-blue-700 bg-white hover:bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-md shadow-sm transition">View Log</button></td>`;
+                tr += '</tr>'; tbody.innerHTML += tr;
+            });
         }
 
         // ==========================================
-        // MONTHLY REPORT NEW 4 COLUMN ENGINE & EXPORTS
+        // MONTHLY REPORT ENGINE
         // ==========================================
         async function loadMonthlyReport() {
             const start = document.getElementById('report-start-date').value;
             const end = document.getElementById('report-end-date').value;
             if (!start || !end) return;
             
-            showLoader("Computing Ledger...", "Calculating daily inbound & outbound flows");
+            showLoader("Computing Ledger...", "Calculating daily flows");
             try { 
-                const res = await fetch(`/api/report/monthly?start_date=${start}&end_date=${end}`); 
-                fullReportData = await res.json(); 
+                const res1 = await fetch(`/api/report/monthly?start_date=${start}&end_date=${end}`); 
+                fullReportData = await res1.json(); 
+                
+                const res2 = await fetch(`/api/raw/report/monthly?start_date=${start}&end_date=${end}`);
+                const rawDataReport = await res2.json();
+                
+                fullReportData.sheets['Raw Material'] = rawDataReport.sheets['Raw Material'];
                 loadReportTable(currentReportMat); 
-            } catch(err) { console.error("Failed to load monthly report", err); }
+            } catch(err) { console.error(err); }
             finally { hideLoader(); }
-        }
-
-        function exportMonthlyExcel() {
-            const tableRows = document.querySelectorAll('#report-table-body tr');
-            if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) { alert("No data to export"); return; }
-
-            let csv = "Hardness,Width,Thickness,Radius,";
-            if (!fullReportData || !fullReportData.dates) return;
-            fullReportData.dates.forEach(d => { csv += `"${d} IN","${d} OUT",`; });
-            csv += "Total Balance\n";
-
-            tableRows.forEach(tr => {
-                const cols = tr.querySelectorAll('td');
-                if (cols.length < 5) return;
-                let rowArray = [];
-                cols.forEach(col => {
-                    let text = col.innerText.trim();
-                    if (text === '-') text = '';
-                    rowArray.push(`"${text}"`);
-                });
-                csv += rowArray.join(',') + "\n";
-            });
-
-            const start = document.getElementById('report-start-date').value;
-            const end = document.getElementById('report-end-date').value;
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a'); 
-            a.href = url; a.download = `Filtered_Ledger_${start}_to_${end}_${currentReportMat}.csv`; a.click();
-        }
-
-        function exportMonthlyPDF() {
-            const tableRows = document.querySelectorAll('#report-table-body tr');
-            if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) { alert("No data to export"); return; }
-
-            const { jsPDF } = window.jspdf; 
-            const doc = new jsPDF('l', 'pt', 'a3'); 
-            const start = document.getElementById('report-start-date').value;
-            const end = document.getElementById('report-end-date').value;
-            
-            doc.text(`Filtered Ledger Report (${start} to ${end}) - ${currentReportMat}`, 14, 20);
-            
-            const table = document.getElementById('report-table-body').parentElement;
-            doc.autoTable({ 
-                html: table, 
-                startY: 25, 
-                theme: 'striped', 
-                headStyles: { fillColor: [37, 99, 235] }, 
-                styles: { fontSize: 6, cellPadding: 2, overflow: 'linebreak' },
-                columnStyles: { 0: { cellWidth: 'auto' } }
-            });
-            doc.save(`Ledger_Report_${currentReportMat}_${start}_to_${end}.pdf`);
-        }
-
-        function clearReportFilters() {
-            if (fullReportData && fullReportData.sheets[currentReportMat]) {
-                ['Hardness', 'Width', 'Thickness', 'Radius'].forEach(k => {
-                    const el = document.getElementById(`rep-filter-col-${k}`);
-                    if (el) el.value = '';
-                });
-            }
-            applyReportFilters();
         }
 
         function loadReportTable(mat) {
             currentReportMat = mat;
             document.querySelectorAll('.rep-tab-btn').forEach(b => b.classList.remove('bg-white', 'text-blue-600', 'border-b-2', 'border-blue-600'));
-            const activeTab = document.getElementById('rep-tab-' + mat); if (activeTab) activeTab.classList.add('bg-white', 'text-blue-600', 'border-b-2', 'border-blue-600');
+            
+            const tabId = mat === 'Raw Material' ? 'rep-tab-Raw' : 'rep-tab-' + mat;
+            const activeTab = document.getElementById(tabId); 
+            if (activeTab) activeTab.classList.add('bg-white', 'text-blue-600', 'border-b-2', 'border-blue-600');
+            
             if (!fullReportData || !fullReportData.sheets[mat]) return;
 
-            const data = fullReportData.sheets[currentReportMat];
+            const data = fullReportData.sheets[mat];
             const dates = fullReportData.dates;
             const thead = document.getElementById('report-table-head');
             
             let trTop = '<tr class="bg-gray-100 border-b border-gray-300 shadow-sm">';
             let trBottom = '<tr class="bg-gray-50 border-b border-gray-300 shadow-sm">';
             
-            const filterKeys = ['Hardness', 'Width', 'Thickness', 'Radius'];
+            const filterKeys = mat === 'Raw Material' ? ['Item', 'Material', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
+            
             filterKeys.forEach(k => {
-                const uniqueVals = [...new Set(data.map(r => (r[k] === null || r[k] === '') ? 'NA' : String(r[k]).trim().toUpperCase()))];
-                const distinctVals = [...new Set(uniqueVals)].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
-                
+                const uniqueVals = [...new Set(data.map(r => (r[k] === null || r[k] === '') ? 'NA' : String(r[k]).trim().toUpperCase()))].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
                 let optionsHtml = '<option value="">All</option>';
-                distinctVals.forEach(v => {
-                    const cleanV = (k === 'Width' || k === 'Thickness') ? formatPrecision(v) : v;
-                    optionsHtml += `<option value="${v}">${cleanV}</option>`;
-                });
+                uniqueVals.forEach(v => optionsHtml += `<option value="${v}">${(k === 'Width' || k === 'Thickness') ? formatPrecision(v) : v}</option>`);
 
-                trTop += `<th rowspan="2" class="px-4 py-3 align-top min-w-[100px] border-r border-gray-300 bg-gray-100">
-                            <div class="flex flex-col gap-1.5">
-                                <span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">${k}</span>
-                                <select id="rep-filter-col-${k}" onchange="applyReportFilters()" class="w-full text-[10px] font-bold text-blue-700 bg-white border border-blue-200 rounded px-1.5 py-1 shadow-sm cursor-pointer outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                                    ${optionsHtml}
-                                </select>
-                            </div>
-                          </th>`;
+                trTop += `<th rowspan="2" class="px-4 py-3 align-top min-w-[100px] border-r border-gray-300 bg-gray-100"><div class="flex flex-col gap-1.5"><span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">${k}</span><select id="rep-filter-col-${k}" onchange="applyReportFilters()" class="w-full text-[10px] font-bold text-blue-700 bg-white border border-blue-200 rounded px-1.5 py-1 shadow-sm focus:border-blue-500">${optionsHtml}</select></div></th>`;
             });
 
             dates.forEach(d => {
@@ -1311,11 +1267,9 @@
                 trBottom += `<th class="px-2 py-2 text-center text-[10px] font-black text-green-700 bg-green-50 border-r border-gray-200">IN</th>`;
                 trBottom += `<th class="px-2 py-2 text-center text-[10px] font-black text-red-700 bg-red-50 border-r border-gray-300">OUT</th>`;
             });
-            trTop += `<th rowspan="2" class="px-5 py-4 bg-blue-50 text-blue-800 border-l border-blue-200 uppercase text-xs text-center">Total Balance</th>`;
-            trTop += '</tr>'; trBottom += '</tr>'; 
+            trTop += `<th rowspan="2" class="px-5 py-4 bg-blue-50 text-blue-800 border-l border-blue-200 uppercase text-xs text-center">Total Balance</th></tr>`;
             
             thead.innerHTML = trTop + trBottom;
-
             applyReportFilters(); 
         }
 
@@ -1325,205 +1279,218 @@
             const tbody = document.getElementById('report-table-body');
             tbody.innerHTML = '';
 
-            const filterKeys = ['Hardness', 'Width', 'Thickness', 'Radius'];
+            const filterKeys = currentReportMat === 'Raw Material' ? ['Item', 'Material', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
             let colFilters = {};
-            
-            filterKeys.forEach(k => {
-                const el = document.getElementById(`rep-filter-col-${k}`);
-                if (el && el.value) { colFilters[k] = el.value; }
-            });
+            filterKeys.forEach(k => { const el = document.getElementById(`rep-filter-col-${k}`); if (el && el.value) colFilters[k] = el.value; });
 
             const filteredData = data.filter(row => {
-                for (let k in colFilters) {
-                    let expected = colFilters[k];
-                    if (!expected) continue;
-                    let actual = (row[k] === null || row[k] === '') ? 'NA' : String(row[k]).trim().toUpperCase(); 
-                    if (actual !== expected) return false;
-                }
+                for (let k in colFilters) { if (((row[k] === null || row[k] === '') ? 'NA' : String(row[k]).trim().toUpperCase()) !== colFilters[k]) return false; }
                 return true;
             });
 
-            if(filteredData.length === 0) { 
-                tbody.innerHTML = `<tr><td colspan="${4 + (dates.length*2) + 1}" class="p-8 text-center text-gray-400 font-medium">No data found.</td></tr>`; 
-                return; 
-            }
+            if(filteredData.length === 0) return tbody.innerHTML = `<tr><td colspan="${filterKeys.length + (dates.length*2) + 1}" class="p-8 text-center text-gray-400 font-medium">No data found.</td></tr>`; 
 
             filteredData.forEach(row => {
-                let tr = `<tr class="hover:bg-blue-50/50 transition-colors">`;
-                
-                tr += `<td class="px-4 py-3 font-bold text-xs bg-white border-r border-gray-200 whitespace-nowrap text-blue-600 hover:underline cursor-pointer" onclick="filterReportToItem('${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}')" title="Click to filter to this item">${row['Hardness']}</td>`;
-                tr += `<td class="px-4 py-3 font-mono text-xs bg-white border-r border-gray-200 whitespace-nowrap">${formatPrecision(row['Width'])}</td>`;
-                tr += `<td class="px-4 py-3 font-mono text-xs bg-white border-r border-gray-200 whitespace-nowrap">${formatPrecision(row['Thickness'])}</td>`;
-                tr += `<td class="px-4 py-3 font-bold text-xs bg-white border-r border-gray-300 whitespace-nowrap">${row['Radius']}</td>`;
+                let tr = `<tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50">`;
+                filterKeys.forEach((k, idx) => {
+                    let val = (k === 'Width' || k === 'Thickness') ? formatPrecision(row[k]) : row[k];
+                    let cursorClass = idx === 0 ? "text-blue-600 hover:underline cursor-pointer" : "text-gray-700";
+                    tr += `<td class="px-4 py-3 font-bold text-xs bg-white border-r border-gray-200 whitespace-nowrap ${cursorClass}" onclick="${idx===0 ? `filterReportToItem('${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}')` : ''}">${val}</td>`;
+                });
 
                 dates.forEach(d => {
                     let inVal = row[`${d}_IN`] ? formatPrecision(row[`${d}_IN`]) : '';
                     let outVal = row[`${d}_OUT`] ? formatPrecision(row[`${d}_OUT`]) : '';
-                    let inClass = inVal ? 'text-green-700 font-black bg-green-50' : 'text-gray-300';
-                    let outClass = outVal ? 'text-red-700 font-black bg-red-50' : 'text-gray-300';
-                    
-                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass} ${inVal ? 'cursor-pointer hover:bg-green-100 hover:underline' : ''}" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'IN')" title="View inward history for this day">${inVal || '-'}</td>`;
-                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass} ${outVal ? 'cursor-pointer hover:bg-red-100 hover:underline' : ''}" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '${d}', '${d}', 'OUT')" title="View outward history for this day">${outVal || '-'}</td>`;
+                    let inClass = inVal ? 'text-green-700 font-black bg-green-50 cursor-pointer hover:underline' : 'text-gray-300';
+                    let outClass = outVal ? 'text-red-700 font-black bg-red-50 cursor-pointer hover:underline' : 'text-gray-300';
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass}" onclick="if('${inVal}') openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '${d}', '${d}', 'IN')">${inVal || '-'}</td>`;
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass}" onclick="if('${outVal}') openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '${d}', '${d}', 'OUT')">${outVal || '-'}</td>`;
                 });
                 
-                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 z-10 text-center cursor-pointer hover:bg-blue-100 hover:underline" onclick="openReportHistory('${currentReportMat}', '${row['Hardness']}', '${row['Width']}', '${row['Thickness']}', '${row['Radius']}', '', '', '')" title="Click to view full history">${formatPrecision(row['Total Bal'])}</td></tr>`;
+                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 text-center cursor-pointer hover:underline" onclick="openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '', '', '')">${formatPrecision(row['Total Bal'])}</td></tr>`;
                 tbody.innerHTML += tr;
             });
         }
 
-        function filterReportToItem(h, w, t, r) {
-            const getVal = (val) => (val === null || val === 'undefined' || val === '' || val === 'null') ? 'NA' : String(val).trim().toUpperCase();
-            const hFilter = document.getElementById('rep-filter-col-Hardness');
-            const wFilter = document.getElementById('rep-filter-col-Width');
-            const tFilter = document.getElementById('rep-filter-col-Thickness');
-            const rFilter = document.getElementById('rep-filter-col-Radius');
-            if (hFilter) hFilter.value = getVal(h);
-            if (wFilter) wFilter.value = getVal(w);
-            if (tFilter) tFilter.value = getVal(t);
-            if (rFilter) rFilter.value = getVal(r);
+        function clearReportFilters() {
+            if (fullReportData && fullReportData.sheets[currentReportMat]) {
+                const filterKeys = currentReportMat === 'Raw Material' ? ['Item', 'Material', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
+                filterKeys.forEach(k => { const el = document.getElementById(`rep-filter-col-${k}`); if (el) el.value = ''; });
+            }
             applyReportFilters();
         }
 
-        async function submitTransaction(e) {
-            e.preventDefault();
-
-            if (transactionMode === 'IN') {
-                const docVal = document.getElementById('use-document-no').value.trim();
-                if (!docVal) {
-                    alert("Document Number is compulsory when adding new stock.");
-                    return;
-                }
-            }
-
-            const mat = document.getElementById('use-material').value;
-            const btn = document.getElementById('submit-btn');
-
-            const originalText = btn.innerText; btn.innerText = 'Processing...';
-            showLoader("Saving Transaction...", "Updating database securely");
-            
-            const rawW = document.getElementById('use-width').value;
-            const rawT = document.getElementById('use-thickness').value;
-            
-            const wVal = (rawW.toUpperCase() === 'NA' || rawW.toUpperCase() === 'N/A' || rawW === '-') ? 0 : parseFloat(rawW);
-            const tVal = (rawT.toUpperCase() === 'NA' || rawT.toUpperCase() === 'N/A' || rawT === '-') ? 0 : parseFloat(rawT);
-
-            const endpoint = transactionMode === 'IN' ? `/api/add/${mat}` : `/api/use/${mat}`;
-            
-            const payload = {
-                quantity: parseFloat(document.getElementById('use-qty').value),
-                hardness: document.getElementById('use-hardness').value || "REGULAR",
-                width: isNaN(wVal) ? null : wVal, 
-                thickness: isNaN(tVal) ? null : tVal,
-                radius: document.getElementById('use-radius').value || null,
-                action_date: document.getElementById('action-date').value,
-                document_no: document.getElementById('use-document-no')?.value || "", 
-                admin_password: null 
-            };
-
-            try {
-                const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                const result = await res.json();
-                
-                if (res.ok) { 
-                    document.getElementById('use-qty').value = ''; 
-                    document.getElementById('use-document-no').value = ''; 
-                    
-                    if (transactionMode === 'OUT' && result.is_low_stock) {
-                        alert(`⚠️ LOW STOCK WARNING!\nThe remaining balance for this item is now ${result.remaining} kg, which is at or below its Reorder Level.`);
-                    }
-
-                    await fetchDashboardData(); 
-                } 
-                else { 
-                    alert(`Error: ${result.detail}`);
-                    hideLoader();
-                }
-            } catch (err) { 
-                alert("Network error."); 
-                hideLoader();
-            } finally { 
-                btn.innerText = originalText; 
-            }
+        function exportMonthlyExcel() {
+            const tableRows = document.querySelectorAll('#report-table-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) return alert("No data to export");
+            let csv = currentReportMat === 'Raw Material' ? "Item No,Material,Make,Description," : "Hardness,Width,Thickness,Radius,";
+            fullReportData.dates.forEach(d => { csv += `"${d} IN","${d} OUT",`; });
+            csv += "Total Balance\n";
+            tableRows.forEach(tr => {
+                const cols = tr.querySelectorAll('td'); if (cols.length < 5) return;
+                let rowArray = []; cols.forEach(col => { let text = col.innerText.trim(); rowArray.push(`"${text === '-' ? '' : text}"`); });
+                csv += rowArray.join(',') + "\n";
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a'); a.href = window.URL.createObjectURL(blob); a.download = `Filtered_Ledger_${document.getElementById('report-start-date').value}_to_${document.getElementById('report-end-date').value}_${currentReportMat}.csv`; a.click();
         }
 
-        async function uploadTallySheet() {
-            const fileInput = document.getElementById('tally-file'), btn = document.getElementById('tally-upload-btn'), resultsDiv = document.getElementById('tally-results');
+        function exportMonthlyPDF() {
+            const tableRows = document.querySelectorAll('#report-table-body tr');
+            if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) return alert("No data to export");
+            const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'pt', 'a3'); 
+            doc.text(`Filtered Ledger Report (${document.getElementById('report-start-date').value} to ${document.getElementById('report-end-date').value}) - ${currentReportMat}`, 14, 20);
+            doc.autoTable({ html: document.getElementById('report-table-body').parentElement, startY: 25, theme: 'striped', headStyles: { fillColor: [37, 99, 235] }, styles: { fontSize: 6, cellPadding: 2, overflow: 'linebreak' } });
+            doc.save(`Ledger_Report_${currentReportMat}.pdf`);
+        }
+
+        // ==========================================
+        // MODAL HISTORY (Monthly Sheet clickthrough)
+        // ==========================================
+        async function viewItemHistory(rowStr) {
+            const row = JSON.parse(decodeURIComponent(rowStr));
+            switchView('report');
+            currentReportMat = currentViewTable;
+            await loadMonthlyReport();
+            loadReportTable(currentReportMat);
+            filterReportToItem(row.Hardness||row.hardness||row.item, row.Width||row.width||row.material, row.Thickness||row.thickness||row.make, row.Radius||row.radius||row.description);
+        }
+
+        function filterReportToItem(h, w, t, r) {
+            const getVal = (val) => (val === null || val === 'undefined' || val === '' || val === 'null' || val === '-') ? 'NA' : String(val).trim().toUpperCase();
+            if (currentReportMat === 'Raw Material') {
+                if (document.getElementById('rep-filter-col-Item')) document.getElementById('rep-filter-col-Item').value = getVal(h);
+                if (document.getElementById('rep-filter-col-Material')) document.getElementById('rep-filter-col-Material').value = getVal(w);
+                if (document.getElementById('rep-filter-col-Make')) document.getElementById('rep-filter-col-Make').value = getVal(t);
+                if (document.getElementById('rep-filter-col-Description')) document.getElementById('rep-filter-col-Description').value = getVal(r);
+            } else {
+                if (document.getElementById('rep-filter-col-Hardness')) document.getElementById('rep-filter-col-Hardness').value = getVal(h);
+                if (document.getElementById('rep-filter-col-Width')) document.getElementById('rep-filter-col-Width').value = getVal(w);
+                if (document.getElementById('rep-filter-col-Thickness')) document.getElementById('rep-filter-col-Thickness').value = getVal(t);
+                if (document.getElementById('rep-filter-col-Radius')) document.getElementById('rep-filter-col-Radius').value = getVal(r);
+            }
+            applyReportFilters();
+        }
+
+        function openReportHistory(mat, h, w, t, r, startDate, endDate, flow) {
+            const formatText = (val) => (val === null || val === undefined || val === '-' || val === '') ? "NA" : String(val).trim().toUpperCase();
+            const parseNum = (val) => { let n = parseFloat(val); return isNaN(n) ? 0 : n; };
+
+            if (mat === 'Raw Material') {
+                document.getElementById('modal-stock-title').innerText = `${mat} | Item: ${h} | Make: ${t}`;
+                modalHistoryData = rawHistoryData.filter(hist => hist.item === h);
+            } else {
+                document.getElementById('modal-stock-title').innerText = `${mat} | Hard:${h || 'REGULAR'} | W:${formatPrecision(w)} T:${formatPrecision(t)} Rad:${r || 'NA'}`;
+                modalHistoryData = fullHistoryData.filter(hist => {
+                    if (hist.material !== mat) return false;
+                    let h_hard = "REGULAR", h_w = 0, h_t = 0, h_rad = "NA";
+                    let cleanDesc = String(hist.desc || "");
+                    if (cleanDesc) {
+                        const hMatch = cleanDesc.match(/Hard:(.*?)\s*\|\s*W:/); const wMatch = cleanDesc.match(/W:(.*?)\s*T:/);
+                        const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/); const rMatch = cleanDesc.match(/Rad:(.*)/);
+                        if(hMatch && hMatch[1]) h_hard = formatText(hMatch[1]) === "NA" ? "REGULAR" : formatText(hMatch[1]);
+                        if(wMatch && wMatch[1]) h_w = parseNum(wMatch[1]); if(tMatch && tMatch[1]) h_t = parseNum(tMatch[1]); if(rMatch && rMatch[1]) h_rad = formatText(rMatch[1]);
+                    }
+                    return h_hard === (formatText(h) === "NA" ? "REGULAR" : formatText(h)) && h_w === parseNum(w) && h_t === parseNum(t) && h_rad === formatText(r);
+                });
+            }
+
+            document.getElementById('modal-stock-balance').innerText = `Current Available Balance: View Ledger`;
+            document.getElementById('modal-start-date').value = startDate || '';
+            document.getElementById('modal-end-date').value = endDate || '';
+            document.getElementById('modal-flow-type').value = flow || '';
+
+            applyModalFilters();
+            document.getElementById('stock-history-modal').classList.remove('hidden');
+        }
+
+        function applyModalFilters() {
+            const startDate = document.getElementById('modal-start-date').value;
+            const endDate = document.getElementById('modal-end-date').value;
+            const flowType = document.getElementById('modal-flow-type').value;
+
+            let filtered = modalHistoryData.filter(item => {
+                if (startDate && item.date < startDate) return false;
+                if (endDate && item.date > endDate) return false;
+                if (flowType && item.type !== flowType) return false;
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                const getMs = (dateStr, timeStr) => { if (!dateStr) return 0; const d = new Date(`${dateStr}T${timeStr === '-' ? '00:00:00' : timeStr}`); return isNaN(d.getTime()) ? 0 : d.getTime(); };
+                return getMs(b.date, b.time) - getMs(a.date, a.time);
+            });
+
+            const tbody = document.getElementById('modal-history-body'); tbody.innerHTML = '';
+            if(filtered.length === 0) return tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 font-medium">No transactions found.</td></tr>`;
             
-            if (!fileInput.files.length) { alert("Please select an Excel file first."); return; }
+            filtered.forEach(item => {
+                const isOut = item.type === 'OUT'; const sign = isOut ? '-' : '+';
+                const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
+                const docHtml = (item.document_no || item.doc_no || '-') !== '-' ? `<div class="font-mono text-gray-500 font-bold text-xs">#${item.document_no || item.doc_no}</div>` : `<span class="text-gray-300">-</span>`;
+                let entryDateHtml = `<span class="text-gray-300">-</span>`;
+                if (item.entry_timestamp && String(item.entry_timestamp).includes('-')) { const parts = String(item.entry_timestamp).split(' '); entryDateHtml = `<div class="font-mono text-purple-700 font-bold">${parts[0]}</div><div class="font-mono text-purple-400 text-[10px]">${parts[1] || ''}</div>`; }
+                tbody.innerHTML += `<tr class="hover:bg-blue-50/50 border-b border-gray-50"><td class="px-6 py-3 text-sm font-mono text-gray-500 font-bold">${item.date}</td><td class="px-6 py-3 text-sm bg-purple-50/30">${entryDateHtml}</td><td class="px-6 py-3 text-center">${badge}</td><td class="px-6 py-3">${docHtml}</td><td class="px-6 py-3 font-black ${isOut ? 'text-red-600' : 'text-green-600'} text-right">${sign} ${formatPrecision(item.qty)} kg</td></tr>`;
+            });
+        }
+        function closeStockHistoryModal() { document.getElementById('stock-history-modal').classList.add('hidden'); }
+        function exportModalExcel() { alert("Modal Export functionality applies to the active view logic."); }
+        function exportModalPDF() { alert("Modal Export functionality applies to the active view logic."); }
+
+        // ==========================================
+        // UPLOAD TALLY SHEET & MASTER SETUP
+        // ==========================================
+        async function uploadTallySheet() {
+            const dest = document.querySelector('input[name="tally-dest"]:checked').value;
+            const fileInput = document.getElementById('tally-file');
+            if (!fileInput.files.length) return alert("Select an Excel file first.");
             
             const formData = new FormData(); formData.append('file', fileInput.files[0]);
-            btn.innerText = 'Uploading & Processing...'; btn.disabled = true; resultsDiv.classList.add('hidden');
-
-            showLoader("Processing Sheet...", "Cross-referencing dates, quantities, and document numbers.");
+            showLoader("Processing Orders...");
+            const endpoint = dest === 'core' ? '/api/upload/tally' : '/api/raw/upload/tally';
+            
             try {
-                const res = await fetch(`/api/upload/tally`, { method: 'POST', body: formData });
+                const res = await fetch(endpoint, { method: 'POST', body: formData });
                 const result = await res.json();
-                resultsDiv.classList.remove('hidden');
-                
+                const div = document.getElementById('tally-results'); div.classList.remove('hidden');
                 if (res.ok) {
-                    let html = `<div class="p-5 bg-green-50 border border-green-200 rounded-xl text-green-800 font-bold shadow-sm">Successfully processed ${result.processed} items!</div>`;
+                    let html = `<div class="p-5 bg-green-50 border border-green-200 rounded-xl text-green-800 font-bold">${result.message || 'Processed Successfully'}</div>`;
                     if (result.errors && result.errors.length > 0) {
-                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 shadow-sm max-h-60 overflow-y-auto sc scroller"><p class="font-black mb-2">Warnings/Errors:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
+                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 max-h-60 overflow-y-auto scroller"><p class="font-black mb-2">Warnings/Errors:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
                         result.errors.forEach(err => html += `<li>${err}</li>`);
                         html += `</ul></div>`;
                     }
-                    resultsDiv.innerHTML = html;
-                    await fetchDashboardData(); 
-                    fileInput.value = ''; 
-                } else { 
-                    resultsDiv.innerHTML = `<div class="p-5 bg-red-50 border border-red-200 rounded-xl text-red-800 font-bold shadow-sm">Error: ${result.detail}</div>`; 
-                    hideLoader();
-                }
-            } catch (err) { 
-                resultsDiv.classList.remove('hidden'); 
-                resultsDiv.innerHTML = `<div class="p-5 bg-red-50 border border-red-200 rounded-xl text-red-800 font-bold shadow-sm">Network error.</div>`; 
-                hideLoader();
-            } 
-            finally { btn.innerText = 'Process Sheet'; btn.disabled = false; }
+                    div.innerHTML = html;
+                    if(dest === 'core') fetchDashboardData(); else fetchRawData();
+                    fileInput.value = '';
+                } else div.innerHTML = `<div class="p-5 bg-red-50 text-red-800 font-bold border border-red-200 rounded-xl">${result.detail || result.message}</div>`;
+            } catch(e) { alert("Upload failed."); }
+            hideLoader();
         }
 
-        async function uploadMasterSheet() {
-            const fileInput = document.getElementById('master-file');
-            const btn = document.getElementById('master-upload-btn');
-            const resultsDiv = document.getElementById('master-results');
-
-            if (!fileInput.files.length) { alert("Please select a Master Excel file first."); return; }
+        async function uploadMasterSheet(type) {
+            const fileInput = document.getElementById(`${type}-master-file`);
+            if (!fileInput.files.length) return alert("Select an Excel file first.");
+            const formData = new FormData(); formData.append('file', fileInput.files[0]);
             
-            const formData = new FormData(); 
-            formData.append('file', fileInput.files[0]);
+            showLoader("Initializing Master Database...", "Overwriting previous data with new sheet.");
+            const endpoint = type === 'core' 
+                ? `/api/upload/master?admin_password=${verifiedAdminPassword}` 
+                : `/api/raw/upload/master?admin_password=${verifiedAdminPassword}`;
             
-            btn.innerText = 'Uploading Master...'; btn.disabled = true; resultsDiv.classList.add('hidden');
-            showLoader("Initializing Database...", "Parsing master document and creating genesis logs.");
-
             try {
-                const res = await fetch(`/api/upload/master?admin_password=${encodeURIComponent(verifiedAdminPassword)}`, { method: 'POST', body: formData });
+                const res = await fetch(endpoint, { method: 'POST', body: formData });
                 const result = await res.json();
-                resultsDiv.classList.remove('hidden');
-                
-                if (res.ok) {
-                    let alertHtml = `<div class="p-4 bg-purple-50 border border-purple-200 rounded-lg text-purple-800 font-bold shadow-sm">✅ Master Database Successfully Initialized!`;
-                    if (result.message.includes("Warnings:")) {
-                        alertHtml += `<br><span class="text-sm font-medium text-orange-700 mt-2 block">${result.message}</span>`;
-                    }
-                    alertHtml += `</div>`;
-                    resultsDiv.innerHTML = alertHtml;
-                    await fetchDashboardData(); 
-                    fileInput.value = ''; 
-                    await loadMasterEditor(currentEditMat); 
-                } else { 
-                    resultsDiv.innerHTML = `<div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 font-bold shadow-sm">Error: ${result.message || result.detail}</div>`; 
-                    hideLoader();
-                }
-            } catch (err) { 
-                resultsDiv.classList.remove('hidden'); 
-                resultsDiv.innerHTML = `<div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 font-bold shadow-sm">Network error. Make sure your server is running.</div>`; 
-                hideLoader();
-            } 
-            finally { btn.innerText = 'Initialize'; btn.disabled = false; }
+                if(res.ok) { 
+                    alert("✅ " + result.message); fileInput.value = ''; 
+                    if(type === 'core') { await fetchDashboardData(); await loadMasterEditor(currentEditMat); } else { await fetchRawData(); await loadMasterEditor(currentEditMat); }
+                } else alert("❌ Error: " + (result.detail || result.message)); 
+            } catch(e) { alert("Network error. Upload failed."); }
+            hideLoader();
         }
 
         // =======================================================
-        // MASTER DATABASE EDITOR JAVASCRIPT
+        // MASTER DATABASE EDITOR
         // =======================================================
         async function loadMasterEditor(mat) {
             currentEditMat = mat;
@@ -1532,7 +1499,8 @@
             if (activeTab) { activeTab.classList.remove('text-gray-600', 'hover:bg-white', 'border-transparent'); activeTab.classList.add('text-blue-600', 'bg-white', 'border-blue-600'); }
 
             try {
-                const res = await fetch(`/api/master/${mat}`);
+                const endpoint = mat === 'Raw' ? '/api/raw/master' : `/api/master/${mat}`;
+                const res = await fetch(endpoint);
                 masterDataCache = await res.json();
                 
                 const thead = document.getElementById('edit-table-head'), tbody = document.getElementById('edit-table-body');
@@ -1544,7 +1512,7 @@
                 });
                 thead.innerHTML += `<th class="px-5 py-4 text-center">Actions</th>`;
 
-                if (masterDataCache.length === 0) { 
+                if (!Array.isArray(masterDataCache) || masterDataCache.length === 0) { 
                     tbody.innerHTML = `<tr><td colspan="${MASTER_COLS[mat].length + 1}" class="p-8 text-center text-gray-400 font-medium">No master data found.</td></tr>`; 
                 } else {
                     masterDataCache.forEach(row => {
@@ -1567,7 +1535,7 @@
                     const val = (row[c] !== null && row[c] !== undefined) ? row[c] : '';
                     const cleanVal = (['width', 'thickness', 'moq', 'reorder_level', 'balance'].includes(c) && val !== '') ? formatPrecision(val) : val;
 
-                    if (['document_no', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'].includes(c)) {
+                    if (['document_no', 'location', 'reorder_level', 'lead_time', 'moq', 'balance', 'item', 'material', 'make', 'description'].includes(c)) {
                         let inputType = ['moq', 'balance', 'reorder_level'].includes(c) ? 'type="number" step="0.01"' : 'type="text"';
                         const minAttr = (c === 'balance') ? 'min="0"' : '';
                         html += `<td class="px-2 py-2"><input ${inputType} ${minAttr} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-bold text-blue-900" id="input-${row.id}-${c}" value="${cleanVal}"></td>`;
@@ -1633,15 +1601,18 @@
             
             showLoader("Saving Item...", "Updating Master Database");
             try {
-                const res = await fetch(`/api/master/${currentEditMat}/save`, {
+                // Route to the correct API endpoint based on the active tab
+                const endpoint = currentEditMat === 'Raw' ? '/api/raw/master/save' : `/api/master/${currentEditMat}/save`;
+                
+                const res = await fetch(endpoint, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
                 });
                 const result = await res.json();
                 if (res.ok) {
                     await loadMasterEditor(currentEditMat);
-                    await fetchDashboardData(); 
+                    if (currentEditMat === 'Raw') await fetchRawData(); else await fetchDashboardData(); 
                 } else { 
-                    alert(`Error: ${result.detail}`); 
+                    alert(`Error: ${result.detail || result.message}`); 
                     hideLoader();
                 }
             } catch (err) { 
@@ -1650,6 +1621,8 @@
             }
         }
 
+
+
         async function deleteMasterRow(id) {
             if (!confirm("⚠️ Are you sure you want to permanently delete this item from the database?")) return;
             
@@ -1657,15 +1630,18 @@
 
             showLoader("Deleting Item...", "Removing from Master Database");
             try {
-                const res = await fetch(`/api/master/${currentEditMat}/delete`, {
+                // Route to the correct API endpoint based on the active tab
+                const endpoint = currentEditMat === 'Raw' ? '/api/raw/master/delete' : `/api/master/${currentEditMat}/delete`;
+                
+                const res = await fetch(endpoint, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
                 });
                 const result = await res.json();
                 if (res.ok) {
                     await loadMasterEditor(currentEditMat);
-                    await fetchDashboardData(); 
+                    if (currentEditMat === 'Raw') await fetchRawData(); else await fetchDashboardData(); 
                 } else { 
-                    alert(`Error: ${result.detail}`); 
+                    alert(`Error: ${result.detail || result.message}`); 
                     hideLoader();
                 }
             } catch (err) { 
