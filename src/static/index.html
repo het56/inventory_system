@@ -210,7 +210,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden shrink-0">
                     <div class="flex justify-between items-center p-4 border-b bg-gray-50/80">
                         <h2 class="text-sm font-black text-gray-800 uppercase tracking-wide">Recent Flow</h2>
-                        <button onclick="switchView('history'); loadHistoryTab('core');" class="text-xs text-blue-600 font-bold hover:underline">View All</button>
+                        <button onclick="switchView('history', 'core');" class="text-xs text-blue-600 font-bold hover:underline">View All</button>
                     </div>
                     <div class="p-4 space-y-3 bg-white" id="mini-history-log"></div>
                 </div>
@@ -229,7 +229,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
                     <div class="p-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
                         <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                        <input type="text" id="raw-search" placeholder="Search Item No, Material, or Make..." class="w-full border-none bg-transparent focus:ring-0 text-sm outline-none text-gray-700 font-medium" onkeyup="renderRawTable()">
+                        <input type="text" id="raw-search" placeholder="Quick Filter Table Data..." class="w-full border-none bg-transparent focus:ring-0 text-sm outline-none text-gray-700 font-medium" onkeyup="renderRawTable()">
                     </div>
                     <div class="overflow-auto scroller w-full max-h-[800px] bg-white relative">
                         <table class="w-full text-left border-collapse relative min-w-max">
@@ -237,7 +237,7 @@
                                 <tr>
                                     <th class="px-6 py-4">Item No.</th>
                                     <th class="px-6 py-4">Document No.</th>
-                                    <th class="px-6 py-4">Material</th>
+                                    <th class="px-6 py-4">Article No.</th>
                                     <th class="px-6 py-4">Make</th>
                                     <th class="px-6 py-4">Description</th>
                                     <th class="px-6 py-4">MOQ</th>
@@ -268,23 +268,29 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Select Item No.</label>
-                            <input list="raw-item-list" id="raw-item-input" onchange="autoFillRawDetails()" required placeholder="Start typing item no..." class="w-full border-gray-400 border-2 focus:ring-emerald-500 focus:border-emerald-500 p-3 rounded-lg mt-1 text-base font-black shadow-inner">
+                            <div class="flex justify-between items-end">
+                                <label class="block text-xs font-bold text-gray-800 uppercase tracking-wide">Select Item No.</label>
+                                <button type="button" onclick="clearRawFields()" class="text-[10px] text-emerald-600 font-bold hover:underline">Clear Fields</button>
+                            </div>
+                            <input list="raw-item-list" id="raw-item-input" oninput="updateRawFilters()" onchange="autoFillRawDetails()" required placeholder="Start typing item no..." class="w-full border-gray-400 border-2 focus:ring-emerald-500 focus:border-emerald-500 p-3 rounded-lg mt-1 text-base font-black shadow-inner">
                             <datalist id="raw-item-list"></datalist>
                         </div>
                         
                         <div class="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded-xl border border-gray-200">
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Material</label>
-                                <div id="raw-mat-display" class="font-bold text-sm text-gray-700 mt-1">-</div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Article No.</label>
+                                <input list="raw-art-list" id="raw-art-input" oninput="updateRawFilters()" onchange="autoFillRawDetails()" class="w-full bg-transparent font-bold text-sm text-gray-700 mt-1 border-b border-gray-300 focus:border-emerald-500 outline-none pb-1 placeholder-gray-400" placeholder="Type Article No...">
+                                <datalist id="raw-art-list"></datalist>
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Make</label>
-                                <div id="raw-make-display" class="font-bold text-sm text-gray-700 mt-1">-</div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Make</label>
+                                <input list="raw-make-list" id="raw-make-input" oninput="updateRawFilters()" onchange="autoFillRawDetails()" class="w-full bg-transparent font-bold text-sm text-gray-700 mt-1 border-b border-gray-300 focus:border-emerald-500 outline-none pb-1 placeholder-gray-400" placeholder="Type Make...">
+                                <datalist id="raw-make-list"></datalist>
                             </div>
                             <div class="col-span-2">
-                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wide">Description</label>
-                                <div id="raw-desc-display" class="font-bold text-sm text-gray-700 mt-1">-</div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide">Description</label>
+                                <input list="raw-desc-list" id="raw-desc-input" oninput="updateRawFilters()" onchange="autoFillRawDetails()" class="w-full bg-transparent font-bold text-sm text-gray-700 mt-1 border-b border-gray-300 focus:border-emerald-500 outline-none pb-1 placeholder-gray-400" placeholder="Type Description...">
+                                <datalist id="raw-desc-list"></datalist>
                             </div>
                         </div>
 
@@ -299,7 +305,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden shrink-0 mt-2">
                     <div class="flex justify-between items-center p-4 border-b bg-gray-50/80">
                         <h2 class="text-sm font-black text-gray-800 uppercase tracking-wide">Recent Flow</h2>
-                        <button onclick="switchView('history'); loadHistoryTab('raw');" class="text-xs text-emerald-600 font-bold hover:underline">View All</button>
+                        <button onclick="switchView('history', 'raw');" class="text-xs text-emerald-600 font-bold hover:underline">View All</button>
                     </div>
                     <div class="p-4 space-y-3 bg-white" id="raw-mini-history-log"></div>
                 </div>
@@ -527,7 +533,7 @@
                     <div>
                         <h2 class="text-lg font-black text-emerald-800">2. Raw Material Master</h2>
                         <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Overwrites Raw Material Database</p>
-                        <p class="text-[10px] text-gray-400 mt-1">Excel Columns: Document No | Item | Material | Make | MOQ | Reorder | Balance</p>
+                        <p class="text-[10px] text-gray-400 mt-1">Excel Columns: Document No | Item | Article No | Make | Description | MOQ | Reorder | Balance</p>
                     </div>
                     <div class="flex gap-4">
                         <input type="file" id="raw-master-file" accept=".xlsx, .xls" class="text-xs text-gray-600 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 w-48">
@@ -587,7 +593,7 @@
             'CU': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
             'Aluminium': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
             'Brass': ['document_no', 'hardness', 'width', 'thickness', 'radius', 'location', 'reorder_level', 'lead_time', 'moq', 'balance'],
-            'Raw': ['document_no', 'item', 'material', 'make', 'description', 'moq', 'reorder_level', 'balance']
+            'Raw': ['document_no', 'item', 'article_no', 'make', 'description', 'moq', 'reorder_level', 'balance']
         };
 
         const todayStr = new Date().toISOString().split('T')[0];
@@ -750,7 +756,7 @@
             if (currentHistoryTab === 'core') {
                 head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-purple-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Material</th><th class="px-5 py-3">Hardness</th><th class="px-5 py-3">Width</th><th class="px-5 py-3">Thickness</th><th class="px-5 py-3">Radius</th><th class="px-5 py-3">Remark</th><th class="px-5 py-3 text-right">Quantity</th>';
             } else {
-                head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-emerald-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Item No</th><th class="px-5 py-3">Material</th><th class="px-5 py-3">Make</th><th class="px-5 py-3 text-right">Quantity</th>';
+                head.innerHTML = '<th class="px-5 py-3">Action Date</th><th class="px-5 py-3 text-emerald-700 font-black">Entry Date</th><th class="px-5 py-3">Flow</th><th class="px-5 py-3">Document No</th><th class="px-5 py-3">Item No</th><th class="px-5 py-3">Article No</th><th class="px-5 py-3">Make</th><th class="px-5 py-3 text-right">Quantity</th>';
             }
 
             if(!historyArray || historyArray.length === 0) {
@@ -778,8 +784,8 @@
                         const hMatch = cleanDesc.match(/Hard:(.*?)\s*\|\s*W:/); 
                         const wMatch = cleanDesc.match(/W:(.*?)\s*T:/);
                         const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/); 
-                        const rMatch = cleanDesc.match(/Rad:(.*?)(?:\s*\|\s*Rem:|$)/); // Isolates radius from remark
-                        const remMatch = cleanDesc.match(/Rem:(.*)/); // Extracts remark
+                        const rMatch = cleanDesc.match(/Rad:(.*?)(?:\s*\|\s*Rem:|$)/); 
+                        const remMatch = cleanDesc.match(/Rem:(.*)/); 
 
                         if(hMatch && hMatch[1]) h_hard = hMatch[1].trim(); 
                         if(wMatch && wMatch[1]) h_w = formatPrecision(wMatch[1].trim()); 
@@ -792,35 +798,10 @@
 
                     tbody.innerHTML += `<tr class="hover:bg-blue-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-purple-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-gray-800">${item.material || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_hard}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_w}</td><td class="px-5 py-4 text-sm font-mono text-gray-600">${h_t}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${h_rad}</td><td class="px-5 py-4 text-sm">${remarkHtml}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)} kg</td></tr>`;
                 } else {
-                    tbody.innerHTML += `<tr class="hover:bg-emerald-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-emerald-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-emerald-800">${item.item || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${item.material || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-600">${item.make || '-'}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)}</td></tr>`;
+                    tbody.innerHTML += `<tr class="hover:bg-emerald-50/50 transition-colors border-b border-gray-50"><td class="px-5 py-4 text-sm text-gray-500 font-mono font-bold">${item.date || '-'}</td><td class="px-5 py-4 text-sm bg-emerald-50/30">${entryDateHtml}</td><td class="px-5 py-4">${badge}</td><td class="px-5 py-4">${docHtml}</td><td class="px-5 py-4 text-sm font-black text-emerald-800">${item.item || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-800">${item.article_no || '-'}</td><td class="px-5 py-4 text-sm font-medium text-gray-600">${item.make || '-'}</td><td class="px-5 py-4 text-sm font-black ${colorClass} text-right whitespace-nowrap">${sign} ${formatPrecision(item.qty)}</td></tr>`;
                 }
             });
         }
-
-        async function fetchDailyBalances() {
-            try {
-                const res = await fetch('/api/history/daily-balances');
-                if(!res.ok) return;
-                const data = await res.json();
-                const tbody = document.getElementById('daily-balance-body');
-                if(!tbody) return;
-                tbody.innerHTML = '';
-                data.forEach(row => {
-                    tbody.innerHTML += `
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-5 py-3 font-bold text-gray-600">${row.date}</td>
-                            <td class="px-5 py-3 font-black text-orange-600">${formatPrecision(row.CU)}</td>
-                            <td class="px-5 py-3 font-black text-slate-600">${formatPrecision(row.Aluminium)}</td>
-                            <td class="px-5 py-3 font-black text-yellow-600">${formatPrecision(row.Brass)}</td>
-                            <td class="px-5 py-3 font-black text-indigo-600">${formatPrecision(row.Raw)}</td>
-                        </tr>
-                    `;
-                });
-            } catch(e) {
-                console.error(e);
-            }
-        }
-
 
         function exportHistoryExcel() {
             const tableRows = document.querySelectorAll('#full-history-body tr');
@@ -830,7 +811,7 @@
             if (currentHistoryTab === 'core') {
                 csv = "Action Date,Entry Date,Flow,Document No,Material,Hardness,Width,Thickness,Radius,Remark,Quantity\n";
             } else {
-                csv = "Action Date,Entry Date,Flow,Document No,Item No,Material,Make,Quantity\n";
+                csv = "Action Date,Entry Date,Flow,Document No,Item No,Article No,Make,Quantity\n";
             }
 
             tableRows.forEach(tr => {
@@ -870,6 +851,28 @@
             doc.save(`Transaction_History_${currentHistoryTab}_${new Date().toISOString().split('T')[0]}.pdf`);
         }
 
+        async function fetchDailyBalances() {
+            try {
+                const res = await fetch('/api/history/daily-balances');
+                if(!res.ok) return;
+                const data = await res.json();
+                const tbody = document.getElementById('daily-balance-body');
+                if(!tbody) return;
+                tbody.innerHTML = '';
+                data.forEach(row => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-5 py-3 font-bold text-gray-600">${row.date}</td>
+                            <td class="px-5 py-3 font-black text-orange-600">${formatPrecision(row.CU)}</td>
+                            <td class="px-5 py-3 font-black text-slate-600">${formatPrecision(row.Aluminium)}</td>
+                            <td class="px-5 py-3 font-black text-yellow-600">${formatPrecision(row.Brass)}</td>
+                            <td class="px-5 py-3 font-black text-indigo-600">${formatPrecision(row.Raw)}</td>
+                        </tr>
+                    `;
+                });
+            } catch(e) {}
+        }
+
         function exportDailyBalExcel() {
             const tableRows = document.querySelectorAll('#daily-balance-body tr');
             if(tableRows.length === 0) return alert("No data to export.");
@@ -894,6 +897,83 @@
         // ==========================================
         // RAW MATERIAL LOGIC
         // ==========================================
+        function updateRawFilters() {
+            const iVal = document.getElementById('raw-item-input').value.toLowerCase();
+            const aVal = document.getElementById('raw-art-input').value.toLowerCase();
+            const mVal = document.getElementById('raw-make-input').value.toLowerCase();
+            const dVal = document.getElementById('raw-desc-input').value.toLowerCase();
+
+            let filtered = rawData.filter(r => {
+                return (!iVal || (r.item||'').toLowerCase().includes(iVal)) &&
+                       (!aVal || (r.article_no||'').toLowerCase().includes(aVal)) &&
+                       (!mVal || (r.make||'').toLowerCase().includes(mVal)) &&
+                       (!dVal || (r.description||'').toLowerCase().includes(dVal));
+            });
+
+            function populate(id, vals) {
+                const dl = document.getElementById(id);
+                if(!dl) return;
+                dl.innerHTML = '';
+                vals.forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = v;
+                    dl.appendChild(opt);
+                });
+            }
+
+            populate('raw-item-list', [...new Set(filtered.map(r => r.item).filter(Boolean))]);
+            populate('raw-art-list', [...new Set(filtered.map(r => r.article_no).filter(Boolean))]);
+            populate('raw-make-list', [...new Set(filtered.map(r => r.make).filter(Boolean))]);
+            populate('raw-desc-list', [...new Set(filtered.map(r => r.description).filter(Boolean))]);
+        }
+
+        function autoFillRawDetails() {
+            const iVal = document.getElementById('raw-item-input').value.toLowerCase();
+            const aVal = document.getElementById('raw-art-input').value.toLowerCase();
+            const mVal = document.getElementById('raw-make-input').value.toLowerCase();
+            const dVal = document.getElementById('raw-desc-input').value.toLowerCase();
+
+            let filtered = rawData.filter(r => {
+                let match = true;
+                if(iVal && (r.item||'').toLowerCase() !== iVal) match = false;
+                if(aVal && (r.article_no||'').toLowerCase() !== aVal) match = false;
+                if(mVal && (r.make||'').toLowerCase() !== mVal) match = false;
+                if(dVal && (r.description||'').toLowerCase() !== dVal) match = false;
+                return match;
+            });
+
+            if (filtered.length === 0) {
+                filtered = rawData.filter(r => {
+                    return (!iVal || (r.item||'').toLowerCase().includes(iVal)) &&
+                           (!aVal || (r.article_no||'').toLowerCase().includes(aVal)) &&
+                           (!mVal || (r.make||'').toLowerCase().includes(mVal)) &&
+                           (!dVal || (r.description||'').toLowerCase().includes(dVal));
+                });
+            }
+
+            if (filtered.length > 0) {
+                const uniqueItems = [...new Set(filtered.map(r => r.item))];
+                const uniqueArts = [...new Set(filtered.map(r => r.article_no))];
+                const uniqueMakes = [...new Set(filtered.map(r => r.make))];
+                const uniqueDescs = [...new Set(filtered.map(r => r.description))];
+
+                if (uniqueItems.length === 1) document.getElementById('raw-item-input').value = uniqueItems[0];
+                if (uniqueArts.length === 1) document.getElementById('raw-art-input').value = uniqueArts[0];
+                if (uniqueMakes.length === 1) document.getElementById('raw-make-input').value = uniqueMakes[0];
+                if (uniqueDescs.length === 1) document.getElementById('raw-desc-input').value = uniqueDescs[0];
+                
+                updateRawFilters();
+            }
+        }
+
+        function clearRawFields() {
+             document.getElementById('raw-item-input').value = '';
+             document.getElementById('raw-art-input').value = '';
+             document.getElementById('raw-make-input').value = '';
+             document.getElementById('raw-desc-input').value = '';
+             updateRawFilters();
+        }
+
         function setRawMode(mode) {
             rawTransactionMode = mode;
             const btnOut = document.getElementById('raw-mode-out'), btnIn = document.getElementById('raw-mode-in'), submitBtn = document.getElementById('raw-submit-btn');
@@ -921,9 +1001,7 @@
                 const totalBal = rawData.reduce((sum, r) => sum + (parseFloat(r.balance) || 0), 0);
                 document.getElementById('raw-total-items').innerText = formatPrecision(totalBal);
                 
-                const datalist = document.getElementById('raw-item-list');
-                datalist.innerHTML = '';
-                rawData.forEach(r => datalist.innerHTML += `<option value="${r.item}">`);
+                updateRawFilters();
                 renderRawTable();
 
                 const histRes = await fetch('/api/raw/history');
@@ -939,7 +1017,7 @@
                         const isOut = item.type === 'OUT'; const colorClass = isOut ? 'text-red-600' : 'text-green-600'; const sign = isOut ? '-' : '+';
                         const badge = isOut ? '<span class="px-2 py-0.5 bg-red-50 text-red-700 rounded text-[10px] font-black shadow-sm">OUT</span>' : '<span class="px-2 py-0.5 bg-green-50 text-green-700 rounded text-[10px] font-black shadow-sm">IN</span>';
                         const docHtml = (item.doc_no && item.doc_no !== '-') ? `<span class="text-[10px] text-emerald-600 font-bold ml-2">#${item.doc_no}</span>` : '';
-                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.item}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${item.material || ''} - ${item.make || ''}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)}</div></div>`;
+                        miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.item}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${item.article_no || ''} - ${item.make || ''}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)}</div></div>`;
                     });
                 }
             } catch(e) { }
@@ -951,7 +1029,7 @@
             const tbody = document.getElementById('raw-table-body');
             tbody.innerHTML = '';
             
-            rawData.filter(r => (String(r.item || '') + String(r.material || '') + String(r.make || '') + String(r.description || '')).toLowerCase().includes(search)).forEach(r => {
+            rawData.filter(r => (String(r.item || '') + String(r.article_no || '') + String(r.make || '') + String(r.description || '')).toLowerCase().includes(search)).forEach(r => {
                 let textClass = 'text-gray-800';
                 let reorder = parseFloat(r.reorder_level) || parseFloat(r.moq) || 0;
                 let bal = parseFloat(r.balance) || 0;
@@ -963,7 +1041,7 @@
                     <tr class="hover:bg-indigo-50/50 border-b border-gray-100 transition-colors">
                         <td class="px-6 py-4 text-sm font-black text-indigo-800">${r.item}</td>
                         <td class="px-6 py-4 text-sm font-bold text-gray-600">${r.document_no || '-'}</td>
-                        <td class="px-6 py-4 text-sm font-bold text-gray-600">${r.material || '-'}</td>
+                        <td class="px-6 py-4 text-sm font-bold text-gray-600">${r.article_no || '-'}</td>
                         <td class="px-6 py-4 text-sm font-medium text-gray-500">${r.make || '-'}</td>
                         <td class="px-6 py-4 text-sm font-medium text-gray-500">${r.description || '-'}</td>
                         <td class="px-6 py-4 text-sm font-mono text-gray-500">${formatPrecision(r.moq)}</td>
@@ -974,20 +1052,23 @@
             });
         }
 
-        function autoFillRawDetails() {
-            const input = document.getElementById('raw-item-input').value.trim().toUpperCase();
-            const match = rawData.find(r => r.item.toUpperCase() === input);
-            document.getElementById('raw-mat-display').innerText = match ? (match.material || 'N/A') : '-';
-            document.getElementById('raw-make-display').innerText = match ? (match.make || 'N/A') : '-';
-            document.getElementById('raw-desc-display').innerText = match ? (match.description || 'N/A') : '-';
-        }
-
         async function submitRawTransaction(e) {
             e.preventDefault();
+            const itemInput = document.getElementById('raw-item-input').value.trim();
+            
+            const match = rawData.find(r => r.item.toUpperCase() === itemInput.toUpperCase());
+            if(!match) {
+                alert("Error: The Item No. you entered does not exist in the Master Database.");
+                return;
+            }
+
             const payload = { 
-                item: document.getElementById('raw-item-input').value.trim(), quantity: document.getElementById('raw-qty').value, 
-                action_date: document.getElementById('raw-date').value, document_no: document.getElementById('raw-doc').value.trim() 
+                item: match.item,
+                quantity: document.getElementById('raw-qty').value, 
+                action_date: document.getElementById('raw-date').value, 
+                document_no: document.getElementById('raw-doc').value.trim() 
             };
+            
             const endpoint = rawTransactionMode === 'IN' ? '/api/raw/add' : '/api/raw/use';
 
             showLoader("Processing...");
@@ -995,8 +1076,10 @@
                 const res = await fetch(endpoint, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
                 if(res.ok) {
                     const result = await res.json();
-                    document.getElementById('raw-item-input').value = ''; document.getElementById('raw-qty').value = ''; document.getElementById('raw-doc').value = '';
-                    autoFillRawDetails(); await fetchRawData();
+                    clearRawFields();
+                    document.getElementById('raw-qty').value = ''; 
+                    document.getElementById('raw-doc').value = '';
+                    await fetchRawData();
                     if (rawTransactionMode === 'OUT' && result.is_low_stock) {
                         alert(`⚠️ LOW STOCK WARNING!\nThe remaining balance for this Raw Material is now ${result.remaining}, which is at or below its Reorder Level.`);
                     }
@@ -1109,9 +1192,15 @@
 
                             let cleanDesc = String(item.desc || "");
                             if (cleanDesc) {
-                                const wMatch = cleanDesc.match(/W:(.*?)\s*T:/); const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/);
+                                const wMatch = cleanDesc.match(/W:(.*?)\s*T:/); 
+                                const tMatch = cleanDesc.match(/T:(.*?)\s*Rad:/);
+                                const remMatch = cleanDesc.match(/Rem:(.*)/);
+
                                 if (wMatch && wMatch[1]) cleanDesc = cleanDesc.replace(`W:${wMatch[1]}`, `W:${formatPrecision(wMatch[1].trim())} `);
                                 if (tMatch && tMatch[1]) cleanDesc = cleanDesc.replace(`T:${tMatch[1]}`, `T:${formatPrecision(tMatch[1].trim())} `);
+                                if (remMatch && remMatch[0]) {
+                                    cleanDesc = cleanDesc.replace(remMatch[0], `<br><span class="text-red-600 font-bold">${remMatch[0]}</span>`);
+                                }
                             }
 
                             miniLogDiv.innerHTML += `<div class="bg-white border border-gray-100 p-3.5 rounded-xl text-sm shadow-sm transition hover:shadow-md"><div class="flex justify-between items-center mb-1.5"><div class="flex items-center gap-2">${badge}<span class="font-black text-gray-800">${item.material}</span>${docHtml}</div><span class="text-xs font-mono text-gray-400">${item.date}</span></div><div class="text-gray-500 font-medium text-xs mb-1">${cleanDesc}</div><div class="font-black ${colorClass}">${sign} ${formatPrecision(item.qty)} kg</div></div>`;
@@ -1312,7 +1401,7 @@
             let trTop = '<tr class="bg-gray-100 border-b border-gray-300 shadow-sm">';
             let trBottom = '<tr class="bg-gray-50 border-b border-gray-300 shadow-sm">';
             
-            const filterKeys = mat === 'Raw Material' ? ['Item', 'Material', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
+            const filterKeys = mat === 'Raw Material' ? ['Item', 'Article No', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
             
             filterKeys.forEach(k => {
                 const uniqueVals = [...new Set(data.map(r => (r[k] === null || r[k] === '') ? 'NA' : String(r[k]).trim().toUpperCase()))].sort((a,b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
@@ -1339,7 +1428,7 @@
             const tbody = document.getElementById('report-table-body');
             tbody.innerHTML = '';
 
-            const filterKeys = currentReportMat === 'Raw Material' ? ['Item', 'Material', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
+            const filterKeys = currentReportMat === 'Raw Material' ? ['Item', 'Article No', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
             let colFilters = {};
             filterKeys.forEach(k => { const el = document.getElementById(`rep-filter-col-${k}`); if (el && el.value) colFilters[k] = el.value; });
 
@@ -1355,7 +1444,7 @@
                 filterKeys.forEach((k, idx) => {
                     let val = (k === 'Width' || k === 'Thickness') ? formatPrecision(row[k]) : row[k];
                     let cursorClass = idx === 0 ? "text-blue-600 hover:underline cursor-pointer" : "text-gray-700";
-                    tr += `<td class="px-4 py-3 font-bold text-xs bg-white border-r border-gray-200 whitespace-nowrap ${cursorClass}" onclick="${idx===0 ? `filterReportToItem('${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}')` : ''}">${val}</td>`;
+                    tr += `<td class="px-4 py-3 font-bold text-xs bg-white border-r border-gray-200 whitespace-nowrap ${cursorClass}" onclick="${idx===0 ? `filterReportToItem('${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Article No']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}')` : ''}">${val}</td>`;
                 });
 
                 dates.forEach(d => {
@@ -1363,18 +1452,18 @@
                     let outVal = row[`${d}_OUT`] ? formatPrecision(row[`${d}_OUT`]) : '';
                     let inClass = inVal ? 'text-green-700 font-black bg-green-50 cursor-pointer hover:underline' : 'text-gray-300';
                     let outClass = outVal ? 'text-red-700 font-black bg-red-50 cursor-pointer hover:underline' : 'text-gray-300';
-                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass}" onclick="if('${inVal}') openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '${d}', '${d}', 'IN')">${inVal || '-'}</td>`;
-                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass}" onclick="if('${outVal}') openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '${d}', '${d}', 'OUT')">${outVal || '-'}</td>`;
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-100 ${inClass}" onclick="if('${inVal}') openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Article No']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '${d}', '${d}', 'IN')">${inVal || '-'}</td>`;
+                    tr += `<td class="px-2 py-3 font-mono text-xs text-center border-r border-gray-300 ${outClass}" onclick="if('${outVal}') openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Article No']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '${d}', '${d}', 'OUT')">${outVal || '-'}</td>`;
                 });
                 
-                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 text-center cursor-pointer hover:underline" onclick="openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Material']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '', '', '')">${formatPrecision(row['Total Bal'])}</td></tr>`;
+                tr += `<td class="px-5 py-3 font-mono font-black text-blue-700 bg-blue-50 border-l border-blue-200 text-center cursor-pointer hover:underline" onclick="openReportHistory('${currentReportMat}', '${String(row['Hardness']||row['Item']||'')}', '${String(row['Width']||row['Article No']||'')}', '${String(row['Thickness']||row['Make']||'')}', '${String(row['Radius']||row['Description']||'')}', '', '', '')">${formatPrecision(row['Total Bal'])}</td></tr>`;
                 tbody.innerHTML += tr;
             });
         }
 
         function clearReportFilters() {
             if (fullReportData && fullReportData.sheets[currentReportMat]) {
-                const filterKeys = currentReportMat === 'Raw Material' ? ['Item', 'Material', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
+                const filterKeys = currentReportMat === 'Raw Material' ? ['Item', 'Article No', 'Make', 'Description'] : ['Hardness', 'Width', 'Thickness', 'Radius'];
                 filterKeys.forEach(k => { const el = document.getElementById(`rep-filter-col-${k}`); if (el) el.value = ''; });
             }
             applyReportFilters();
@@ -1383,7 +1472,7 @@
         function exportMonthlyExcel() {
             const tableRows = document.querySelectorAll('#report-table-body tr');
             if (tableRows.length === 0 || tableRows[0].innerText.includes("No data found")) return alert("No data to export");
-            let csv = currentReportMat === 'Raw Material' ? "Item No,Material,Make,Description," : "Hardness,Width,Thickness,Radius,";
+            let csv = currentReportMat === 'Raw Material' ? "Item No,Article No,Make,Description," : "Hardness,Width,Thickness,Radius,";
             fullReportData.dates.forEach(d => { csv += `"${d} IN","${d} OUT",`; });
             csv += "Total Balance\n";
             tableRows.forEach(tr => {
@@ -1413,14 +1502,14 @@
             currentReportMat = currentViewTable;
             await loadMonthlyReport();
             loadReportTable(currentReportMat);
-            filterReportToItem(row.Hardness||row.hardness||row.item, row.Width||row.width||row.material, row.Thickness||row.thickness||row.make, row.Radius||row.radius||row.description);
+            filterReportToItem(row.Hardness||row.hardness||row.item, row.Width||row.width||row.article_no, row.Thickness||row.thickness||row.make, row.Radius||row.radius||row.description);
         }
 
         function filterReportToItem(h, w, t, r) {
             const getVal = (val) => (val === null || val === 'undefined' || val === '' || val === 'null' || val === '-') ? 'NA' : String(val).trim().toUpperCase();
             if (currentReportMat === 'Raw Material') {
                 if (document.getElementById('rep-filter-col-Item')) document.getElementById('rep-filter-col-Item').value = getVal(h);
-                if (document.getElementById('rep-filter-col-Material')) document.getElementById('rep-filter-col-Material').value = getVal(w);
+                if (document.getElementById('rep-filter-col-Article No')) document.getElementById('rep-filter-col-Article No').value = getVal(w);
                 if (document.getElementById('rep-filter-col-Make')) document.getElementById('rep-filter-col-Make').value = getVal(t);
                 if (document.getElementById('rep-filter-col-Description')) document.getElementById('rep-filter-col-Description').value = getVal(r);
             } else {
@@ -1595,7 +1684,7 @@
                     const val = (row[c] !== null && row[c] !== undefined) ? row[c] : '';
                     const cleanVal = (['width', 'thickness', 'moq', 'reorder_level', 'balance'].includes(c) && val !== '') ? formatPrecision(val) : val;
 
-                    if (['document_no', 'location', 'reorder_level', 'lead_time', 'moq', 'balance', 'item', 'material', 'make', 'description'].includes(c)) {
+                    if (['document_no', 'location', 'reorder_level', 'lead_time', 'moq', 'balance', 'item', 'article_no', 'make', 'description'].includes(c)) {
                         let inputType = ['moq', 'balance', 'reorder_level'].includes(c) ? 'type="number" step="0.01"' : 'type="text"';
                         const minAttr = (c === 'balance') ? 'min="0"' : '';
                         html += `<td class="px-2 py-2"><input ${inputType} ${minAttr} class="w-full min-w-[80px] border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white shadow-inner font-bold text-blue-900" id="input-${row.id}-${c}" value="${cleanVal}"></td>`;
@@ -1661,7 +1750,6 @@
             
             showLoader("Saving Item...", "Updating Master Database");
             try {
-                // Route to the correct API endpoint based on the active tab
                 const endpoint = currentEditMat === 'Raw' ? '/api/raw/master/save' : `/api/master/${currentEditMat}/save`;
                 
                 const res = await fetch(endpoint, {
@@ -1681,8 +1769,6 @@
             }
         }
 
-
-
         async function deleteMasterRow(id) {
             if (!confirm("⚠️ Are you sure you want to permanently delete this item from the database?")) return;
             
@@ -1690,7 +1776,6 @@
 
             showLoader("Deleting Item...", "Removing from Master Database");
             try {
-                // Route to the correct API endpoint based on the active tab
                 const endpoint = currentEditMat === 'Raw' ? '/api/raw/master/delete' : `/api/master/${currentEditMat}/delete`;
                 
                 const res = await fetch(endpoint, {
