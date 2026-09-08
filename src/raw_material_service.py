@@ -38,7 +38,7 @@ class RawMaterialManager:
         self.conn.execute("""
             CREATE TABLE IF NOT EXISTS master (
                 item TEXT PRIMARY KEY, 
-                material TEXT, 
+                article_no TEXT, 
                 make TEXT,
                 description TEXT,
                 moq REAL,
@@ -53,22 +53,25 @@ class RawMaterialManager:
                 time TEXT, 
                 entry_timestamp TEXT, 
                 item TEXT, 
-                material TEXT, 
+                article_no TEXT, 
                 make TEXT, 
                 qty REAL, 
                 type TEXT, 
                 doc_no TEXT
             )
         """)
-        try:
-            self.conn.execute("ALTER TABLE master ADD COLUMN moq REAL")
-            self.conn.execute("ALTER TABLE master ADD COLUMN reorder_level REAL")
+        # Safe migration for older DB versions if they exist
+        try: self.conn.execute("ALTER TABLE master ADD COLUMN moq REAL")
         except Exception: pass
-        try:
-            self.conn.execute("ALTER TABLE master ADD COLUMN document_no TEXT")
+        try: self.conn.execute("ALTER TABLE master ADD COLUMN reorder_level REAL")
         except Exception: pass
-        try: 
-            self.conn.execute("ALTER TABLE master ADD COLUMN description TEXT")
+        try: self.conn.execute("ALTER TABLE master ADD COLUMN document_no TEXT")
+        except Exception: pass
+        try: self.conn.execute("ALTER TABLE master ADD COLUMN description TEXT")
+        except Exception: pass
+        try: self.conn.execute("ALTER TABLE master ADD COLUMN article_no TEXT")
+        except Exception: pass
+        try: self.conn.execute("ALTER TABLE history ADD COLUMN article_no TEXT")
         except Exception: pass
             
         self.conn.commit()
@@ -84,7 +87,7 @@ class RawMaterialManager:
     def save_master_row(self, row_id, data):
         try:
             item = clean_text(data.get('item'))
-            material = clean_text(data.get('material'))
+            article_no = clean_text(data.get('article_no'))
             make = clean_text(data.get('make'))
             description = clean_text(data.get('description'))
             moq = _fmt_numeric(data.get('moq'))
@@ -97,13 +100,13 @@ class RawMaterialManager:
 
             cursor = self.conn.cursor()
             if row_id:
-                cursor.execute("UPDATE master SET item=?, material=?, make=?, description=?, moq=?, reorder_level=?, balance=?, document_no=? WHERE rowid=?", 
-                               (item, material, make, description, moq, reorder_level, balance, doc_no, row_id))
+                cursor.execute("UPDATE master SET item=?, article_no=?, make=?, description=?, moq=?, reorder_level=?, balance=?, document_no=? WHERE rowid=?", 
+                               (item, article_no, make, description, moq, reorder_level, balance, doc_no, row_id))
             else:
                 cursor.execute("SELECT item FROM master WHERE item=?", (item,))
                 if cursor.fetchone(): return {"success": False, "message": "This Item No already exists!"}
-                cursor.execute("INSERT INTO master (item, material, make, description, moq, reorder_level, balance, document_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", 
-                               (item, material, make, description, moq, reorder_level, balance, doc_no))
+                cursor.execute("INSERT INTO master (item, article_no, make, description, moq, reorder_level, balance, document_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", 
+                               (item, article_no, make, description, moq, reorder_level, balance, doc_no))
             
             self.conn.commit()
             return {"success": True, "message": "Raw Material updated successfully."}
@@ -140,9 +143,14 @@ class RawMaterialManager:
         result_rows = []
         
         for _, row in df.iterrows():
-            item, mat, make, desc = row['item'], row.get('material', ''), row.get('make', ''), row.get('description', '')
+            item = row['item']
+            art = row.get('article_no', '')
+            if not art and row.get('material'): art = row.get('material') # Fallback for old data
+            make = row.get('make', '')
+            desc = row.get('description', '')
+            
             bal = round(float(row.get('balance', 0.0)), 3)
-            row_data = { 'Item': item, 'Material': mat, 'Make': make, 'Description': desc }
+            row_data = { 'Item': item, 'Article No': art, 'Make': make, 'Description': desc }
             
             for d_str in date_strs:
                 ins, outs = 0.0, 0.0
@@ -174,13 +182,19 @@ class RawMaterialManager:
         try:
             df = pd.read_excel(io.BytesIO(file_bytes))
             col_map = {str(c).lower().strip(): c for c in df.columns}
+            
             item_col = next((col_map[k] for k in col_map if "item" in k or "part" in k), None)
-            mat_col = next((col_map[k] for k in col_map if "mat" in k), None)
+            art_col = next((col_map[k] for k in col_map if "article" in k or "mat" in k), None)
             make_col = next((col_map[k] for k in col_map if "make" in k), None)
-            desc_col = next((col_map[k] for k in col_map if "desc" in k), None)
+            desc_col = next((col_map[k] for k in col_map if "desc" in k or "discr" in k), None) # Handles 'Discription'
             moq_col = next((col_map[k] for k in col_map if "moq" in k), None)
             reorder_col = next((col_map[k] for k in col_map if "reorder" in k or "min" in k), None)
+            
             bal_col = next((col_map[k] for k in col_map if "bal" in k or "qty" in k), None)
+            if not bal_col and len(df.columns) > 0:
+                # If balance isn't explicitly named "bal", assume it's the date column at the end
+                bal_col = df.columns[-1] 
+                
             doc_col = next((col_map[k] for k in col_map if "doc" in k or "bill" in k or "inv" in k), None)
 
             if not item_col: return {"success": False, "message": "Could not find 'Item' column in Master Sheet."}
@@ -194,7 +208,7 @@ class RawMaterialManager:
                 item = clean_text(row.get(item_col))
                 if not item: continue
                 
-                mat = clean_text(row.get(mat_col)) if mat_col else ""
+                art = clean_text(row.get(art_col)) if art_col else ""
                 make = clean_text(row.get(make_col)) if make_col else ""
                 desc = clean_text(row.get(desc_col)) if desc_col else ""
                 moq = _fmt_numeric(row.get(moq_col)) if moq_col else 0.0
@@ -205,16 +219,16 @@ class RawMaterialManager:
                 cursor.execute("SELECT balance FROM master WHERE item = ?", (item,))
                 exists = cursor.fetchone()
                 if exists:
-                    cursor.execute("UPDATE master SET material=?, make=?, description=?, moq=?, reorder_level=?, balance=?, document_no=? WHERE item=?",
-                                   (mat, make, desc, moq, reorder, bal, doc, item))
+                    cursor.execute("UPDATE master SET article_no=?, make=?, description=?, moq=?, reorder_level=?, balance=?, document_no=? WHERE item=?",
+                                   (art, make, desc, moq, reorder, bal, doc, item))
                 else:
-                    cursor.execute("INSERT INTO master (item, material, make, description, moq, reorder_level, balance, document_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                                   (item, mat, make, desc, moq, reorder, bal, doc))
+                    cursor.execute("INSERT INTO master (item, article_no, make, description, moq, reorder_level, balance, document_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                   (item, art, make, desc, moq, reorder, bal, doc))
 
                 if bal > 0:
                     cursor.execute(
-                        "INSERT INTO history (date, time, entry_timestamp, item, material, make, qty, type, doc_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (today_str, time_str, entry_ts, item, mat, make, bal, "IN", doc)
+                        "INSERT INTO history (date, time, entry_timestamp, item, article_no, make, qty, type, doc_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (today_str, time_str, entry_ts, item, art, make, bal, "IN", doc)
                     )
             self.conn.commit()
             return {"success": True, "message": "Raw Material Master Uploaded Successfully!"}
@@ -232,7 +246,7 @@ class RawMaterialManager:
             doc_col = next((col_map[k] for k in col_map if "inv" in k or "vouch" in k or "doc" in k), None)
 
             if not item_col or not qty_col:
-                return {"success": False, "message": "Could not find 'Particulars/Item' or 'Quantity' columns."}
+                return {"success": False, "message": "Could not find 'Item' or 'Quantity' columns."}
 
             if date_col: df[date_col] = df[date_col].replace(r'^\s*$', pd.NA, regex=True).ffill()
             if doc_col: df[doc_col] = df[doc_col].replace(r'^\s*$', pd.NA, regex=True).ffill()
@@ -273,33 +287,33 @@ class RawMaterialManager:
         
     def add_material(self, item, qty, action_date, doc_no):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT material, make, balance FROM master WHERE item = ?", (clean_text(item),))
+        cursor.execute("SELECT article_no, make, balance FROM master WHERE item = ?", (clean_text(item),))
         row = cursor.fetchone()
         
         if not row:
             return {"success": False, "message": f"Item '{item}' not found. You need to generate the item no in the Raw Material Master first."}
         
-        material, make, balance = row
+        art, make, balance = row
         new_bal = round(balance + float(qty), 3)
         action_date = action_date or datetime.now().strftime("%Y-%m-%d")
         time_str = datetime.now().strftime("%H:%M:%S")
 
         cursor.execute("UPDATE master SET balance = ? WHERE item = ?", (new_bal, clean_text(item)))
         cursor.execute(
-            "INSERT INTO history (date, time, entry_timestamp, item, material, make, qty, type, doc_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (action_date, time_str, f"{action_date} {time_str}", clean_text(item), material, make, float(qty), "IN", doc_no)
+            "INSERT INTO history (date, time, entry_timestamp, item, article_no, make, qty, type, doc_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (action_date, time_str, f"{action_date} {time_str}", clean_text(item), art, make, float(qty), "IN", doc_no)
         )
         self.conn.commit()
         return {"success": True, "message": "Stock added successfully."}
 
     def use_material(self, item, qty, action_date):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT material, make, reorder_level, moq, balance FROM master WHERE item = ?", (clean_text(item),))
+        cursor.execute("SELECT article_no, make, reorder_level, moq, balance FROM master WHERE item = ?", (clean_text(item),))
         row = cursor.fetchone()
         
         if not row: return {"success": False, "message": f"Item '{item}' not found. Please add it to Master first."}
         
-        material, make, reorder, moq, balance = row
+        art, make, reorder, moq, balance = row
         qty = float(qty)
         if balance < qty:
             return {"success": False, "message": f"Insufficient stock for '{item}'. Only {balance} available."}
@@ -310,8 +324,8 @@ class RawMaterialManager:
 
         cursor.execute("UPDATE master SET balance = ? WHERE item = ?", (new_bal, clean_text(item)))
         cursor.execute(
-            "INSERT INTO history (date, time, entry_timestamp, item, material, make, qty, type, doc_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (action_date, time_str, f"{action_date} {time_str}", clean_text(item), material, make, qty, "OUT", "")
+            "INSERT INTO history (date, time, entry_timestamp, item, article_no, make, qty, type, doc_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (action_date, time_str, f"{action_date} {time_str}", clean_text(item), art, make, qty, "OUT", "")
         )
         self.conn.commit()
         
