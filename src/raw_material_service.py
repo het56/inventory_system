@@ -60,7 +60,6 @@ class RawMaterialManager:
                 doc_no TEXT
             )
         """)
-        # Safe migration for older DB versions if they exist
         try: self.conn.execute("ALTER TABLE master ADD COLUMN moq REAL")
         except Exception: pass
         try: self.conn.execute("ALTER TABLE master ADD COLUMN reorder_level REAL")
@@ -145,7 +144,7 @@ class RawMaterialManager:
         for _, row in df.iterrows():
             item = row['item']
             art = row.get('article_no', '')
-            if not art and row.get('material'): art = row.get('material') # Fallback for old data
+            if not art and row.get('material'): art = row.get('material')
             make = row.get('make', '')
             desc = row.get('description', '')
             
@@ -186,15 +185,11 @@ class RawMaterialManager:
             item_col = next((col_map[k] for k in col_map if "item" in k or "part" in k), None)
             art_col = next((col_map[k] for k in col_map if "article" in k or "mat" in k), None)
             make_col = next((col_map[k] for k in col_map if "make" in k), None)
-            desc_col = next((col_map[k] for k in col_map if "desc" in k or "discr" in k), None) # Handles 'Discription'
+            desc_col = next((col_map[k] for k in col_map if "desc" in k or "discr" in k), None)
             moq_col = next((col_map[k] for k in col_map if "moq" in k), None)
             reorder_col = next((col_map[k] for k in col_map if "reorder" in k or "min" in k), None)
-            
             bal_col = next((col_map[k] for k in col_map if "bal" in k or "qty" in k), None)
-            if not bal_col and len(df.columns) > 0:
-                # If balance isn't explicitly named "bal", assume it's the date column at the end
-                bal_col = df.columns[-1] 
-                
+            if not bal_col and len(df.columns) > 0: bal_col = df.columns[-1] 
             doc_col = next((col_map[k] for k in col_map if "doc" in k or "bill" in k or "inv" in k), None)
 
             if not item_col: return {"success": False, "message": "Could not find 'Item' column in Master Sheet."}
@@ -219,10 +214,10 @@ class RawMaterialManager:
                 cursor.execute("SELECT balance FROM master WHERE item = ?", (item,))
                 exists = cursor.fetchone()
                 if exists:
-                    cursor.execute("UPDATE master SET article_no=?, make=?, description=?, moq=?, reorder_level=?, balance=?, document_no=? WHERE item=?",
+                    cursor.execute("UPDATE master SET article_no=?, make=?, description=?, moq=?, reorder_level=?, balance=?, document_no=? WHERE item=?", 
                                    (art, make, desc, moq, reorder, bal, doc, item))
                 else:
-                    cursor.execute("INSERT INTO master (item, article_no, make, description, moq, reorder_level, balance, document_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    cursor.execute("INSERT INTO master (item, article_no, make, description, moq, reorder_level, balance, document_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", 
                                    (item, art, make, desc, moq, reorder, bal, doc))
 
                 if bal > 0:
@@ -237,53 +232,116 @@ class RawMaterialManager:
 
     def process_tally_sheet(self, file_bytes):
         try:
-            df = pd.read_excel(io.BytesIO(file_bytes))
+            raw_df = pd.read_excel(io.BytesIO(file_bytes), header=None)
+            
+            header_idx = 0
+            for i in range(min(15, len(raw_df))):
+                row_str = " ".join(str(v).lower() for v in raw_df.iloc[i].values)
+                if "particulars" in row_str or "item" in row_str or "quantity" in row_str:
+                    header_idx = i
+                    break
+                    
+            df = pd.read_excel(io.BytesIO(file_bytes), header=header_idx)
             col_map = {str(c).lower().strip(): c for c in df.columns}
             
             date_col = next((col_map[k] for k in col_map if "date" in k), None)
-            item_col = next((col_map[k] for k in col_map if "part" in k or "item" in k), None)
-            qty_col = next((col_map[k] for k in col_map if "qty" in k or "quantity" in k), None)
-            doc_col = next((col_map[k] for k in col_map if "inv" in k or "vouch" in k or "doc" in k), None)
+            qty_col = next((col_map[k] for k in col_map if "quantity" in k or "qty" in k or "billed" in k), None)
+            
+            # FIXED: Target the actual Voucher/Invoice Number column precisely, avoiding 'Voucher Type'
+            inv_col = next((col_map[k] for k in col_map if k in ["voucher no.", "voucher no", "invoice no.", "invoice no", "document no", "ref no"]), None)
+            if not inv_col:
+                inv_col = next((col_map[k] for k in col_map if "doc" in k or "inv" in k or "ref" in k), None)
 
-            if not item_col or not qty_col:
-                return {"success": False, "message": "Could not find 'Item' or 'Quantity' columns."}
+            if not qty_col:
+                return {"success": False, "message": "Could not locate 'Quantity' column in the Tally sheet."}
 
             if date_col: df[date_col] = df[date_col].replace(r'^\s*$', pd.NA, regex=True).ffill()
-            if doc_col: df[doc_col] = df[doc_col].replace(r'^\s*$', pd.NA, regex=True).ffill()
+            if inv_col: df[inv_col] = df[inv_col].replace(r'^\s*$', pd.NA, regex=True).ffill()
 
             success_count, errors = 0, []
             today_str = datetime.now().strftime("%Y-%m-%d")
 
+            cursor = self.conn.cursor()
+            cursor.execute("SELECT item, article_no FROM master")
+            master_records = cursor.fetchall()
+            
+            lookup = {}
+            for item, art in master_records:
+                if item and str(item).strip():
+                    lookup[str(item).strip().upper()] = item
+                if art and str(art).strip():
+                    lookup[str(art).strip().upper()] = item
+
+            active_date = today_str
+            active_doc = "TALLY_UPLOAD"
+
             for index, row in df.iterrows():
-                qty = _fmt_numeric(row.get(qty_col))
-                if qty <= 0: continue
+                try:
+                    date_raw = row.get(date_col) if date_col else None
+                    if pd.notna(date_raw):
+                        try:
+                            if isinstance(date_raw, datetime): active_date = date_raw.strftime("%Y-%m-%d")
+                            else: 
+                                parsed = pd.to_datetime(str(date_raw).strip(), dayfirst=True, errors='coerce')
+                                if not pd.isna(parsed): active_date = parsed.strftime("%Y-%m-%d")
+                        except: pass
 
-                item_raw = clean_text(row.get(item_col))
-                if not item_raw: continue
+                    doc_raw = row.get(inv_col) if inv_col else None
+                    if pd.notna(doc_raw) and str(doc_raw).strip() != "":
+                        active_doc = _fmt_str(doc_raw)
 
-                doc_val = _fmt_str(row.get(doc_col)) if doc_col else "TALLY_UPLOAD"
-                if not doc_val: doc_val = "TALLY_UPLOAD"
-                
-                date_val = today_str
-                if date_col and pd.notna(row.get(date_col)):
-                    try:
-                        if isinstance(row.get(date_col), datetime): date_val = row.get(date_col).strftime("%Y-%m-%d")
-                        else: date_val = pd.to_datetime(str(row.get(date_col)).strip(), errors='coerce').strftime("%Y-%m-%d")
-                    except: pass
-                
-                if date_val > today_str: continue
+                    qty_raw = row.get(qty_col)
+                    if pd.isna(qty_raw) or str(qty_raw).strip() == "": continue
+                    
+                    # FIXED: _fmt_numeric handles strings like "500 no." cleanly by pulling out numbers
+                    qty = _fmt_numeric(qty_raw)
+                    if qty <= 0: continue
 
-                res = self.add_material(item_raw, qty, date_val, doc_val)
-                if res.get("success"): 
-                    success_count += 1
-                else: 
-                    errors.append(f"Row {index+2} ({item_raw}): {res.get('message')}")
+                    matched_item = None
+                    search_texts = []
+                    
+                    for cell in row.values:
+                        if pd.notna(cell): search_texts.append(str(cell).strip().upper())
 
-            msg = f"Processed {success_count} Raw Material items."
-            if errors: msg += " Errors: " + " | ".join(errors)
+                    if index > 0:
+                        prev_row = df.iloc[index - 1]
+                        for cell in prev_row.values:
+                            if pd.notna(cell): search_texts.append(str(cell).strip().upper())
+
+                    for text in search_texts:
+                        if text in lookup:
+                            matched_item = lookup[text]
+                            break
+                        else:
+                            for key, actual_item in lookup.items():
+                                if key and key in text:
+                                    matched_item = actual_item
+                                    break
+                        if matched_item: break
+
+                    if not matched_item: continue 
+
+                    if active_date > today_str: continue
+
+                    cursor.execute("SELECT COUNT(*) FROM history WHERE date=? AND item=? AND qty=? AND doc_no=? AND type='IN'", 
+                                   (active_date, matched_item, qty, active_doc))
+                    if cursor.fetchone()[0] > 0: continue
+
+                    res = self.add_material(matched_item, qty, action_date=active_date, document_no=active_doc)
+                    if res.get("success"):
+                        success_count += 1
+                    else:
+                        errors.append(f"Row {index+2}: {res.get('message')}")
+
+                except Exception as e:
+                    errors.append(f"Row {index+2}: {str(e)}")
+
+            msg = f"Processed {success_count} Raw Material items from Tally."
+            if errors: msg += " Warnings: " + " | ".join(errors[:5])
             return {"success": True if success_count > 0 else False, "processed": success_count, "message": msg, "errors": errors}
 
-        except Exception as e: return {"success": False, "message": f"Tally Upload Error: {str(e)}"}
+        except Exception as e:
+            return {"success": False, "message": f"Tally Upload Error: {str(e)}"}
         
     def add_material(self, item, qty, action_date, doc_no):
         cursor = self.conn.cursor()
@@ -316,7 +374,7 @@ class RawMaterialManager:
         art, make, reorder, moq, balance = row
         qty = float(qty)
         if balance < qty:
-            return {"success": False, "message": f"Insufficient stock for '{item}'. Only {balance} available."}
+            return {"success": False, "message": f"Insufficient quantity. Only {balance} available."}
 
         new_bal = round(balance - qty, 3)
         action_date = action_date or datetime.now().strftime("%Y-%m-%d")
