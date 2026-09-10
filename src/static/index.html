@@ -463,6 +463,10 @@
                     <label class="cursor-pointer flex items-center gap-2 bg-indigo-50 p-3 rounded-lg border border-indigo-200 shadow-sm">
                         <input type="radio" name="tally-dest" value="raw" class="w-5 h-5 text-indigo-600">
                         <span class="font-black text-sm text-indigo-800">Raw Material</span>
+                    </label>   
+                    <label class="cursor-pointer flex items-center gap-2 bg-purple-50 p-3 rounded-lg border border-purple-300 shadow-md transform hover:-translate-y-0.5 transition">
+                        <input type="radio" name="tally-dest" value="unified" checked class="w-5 h-5 text-purple-600">
+                        <span class="font-black text-sm text-purple-900">Unified (Process Everything)</span>
                     </label>
                 </div>
 
@@ -1595,24 +1599,37 @@
             if (!fileInput.files.length) return alert("Select an Excel file first.");
             
             const formData = new FormData(); formData.append('file', fileInput.files[0]);
-            showLoader("Processing Orders...");
-            const endpoint = dest === 'core' ? '/api/upload/tally' : '/api/raw/upload/tally';
+            showLoader("Processing Mixed Sheet...", "Sorting Core Stock and Raw Materials...");
+            
+            // Route to the correct Python endpoint
+            let endpoint = '';
+            if (dest === 'core') endpoint = '/api/upload/tally';
+            else if (dest === 'raw') endpoint = '/api/raw/upload/tally';
+            else endpoint = '/api/upload/unified_tally';
             
             try {
                 const res = await fetch(endpoint, { method: 'POST', body: formData });
                 const result = await res.json();
                 const div = document.getElementById('tally-results'); div.classList.remove('hidden');
+                
                 if (res.ok) {
                     let html = `<div class="p-5 bg-green-50 border border-green-200 rounded-xl text-green-800 font-bold">${result.message || 'Processed Successfully'}</div>`;
                     if (result.errors && result.errors.length > 0) {
-                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 max-h-60 overflow-y-auto scroller"><p class="font-black mb-2">Warnings/Errors:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
+                        html += `<div class="mt-4 p-5 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-800 max-h-60 overflow-y-auto scroller"><p class="font-black mb-2">Warnings/Skipped Items:</p><ul class="list-disc pl-5 space-y-1 font-medium">`;
                         result.errors.forEach(err => html += `<li>${err}</li>`);
                         html += `</ul></div>`;
                     }
                     div.innerHTML = html;
-                    if(dest === 'core') fetchDashboardData(); else fetchRawData();
+                    
+                    // Refresh data based on what was processed
+                    if(dest === 'core') { await fetchDashboardData(); }
+                    else if (dest === 'raw') { await fetchRawData(); }
+                    else { await fetchDashboardData(); await fetchRawData(); }
+                    
                     fileInput.value = '';
-                } else div.innerHTML = `<div class="p-5 bg-red-50 text-red-800 font-bold border border-red-200 rounded-xl">${result.detail || result.message}</div>`;
+                } else {
+                    div.innerHTML = `<div class="p-5 bg-red-50 text-red-800 font-bold border border-red-200 rounded-xl">${result.detail || result.message}</div>`;
+                }
             } catch(e) { alert("Upload failed."); }
             hideLoader();
         }
