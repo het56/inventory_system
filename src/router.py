@@ -1,18 +1,30 @@
-
-
 import json
 import pandas as pd
 from io import BytesIO
-from datetime import datetime
-from fastapi import APIRouter, HTTPException, UploadFile, File
-from fastapi.responses import StreamingResponse
+from datetime import datetime, timedelta
 from typing import Optional
+
+from fastapi import APIRouter, HTTPException, UploadFile, File, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 from schemas import TransactionRequest, PasswordRequest, MasterSaveReq, MasterDeleteReq
 from services import InventoryManager
+from raw_material_service import RawMaterialManager
 
 router = APIRouter()
 inventory = InventoryManager()
+raw_inventory = RawMaterialManager()
+
+# --- SCHEMA FOR RAW MATERIALS ---
+class RMTransactionRequest(BaseModel):
+    quantity: float
+    item: str
+    material: str
+    make: str
+    action_date: str
+    document_no: str
+# --------------------------------
 
 @router.get("/api/summary")
 def get_summary():
@@ -20,7 +32,7 @@ def get_summary():
 
 @router.get("/api/history")
 def get_history():
-    return inventory.history[:5000]
+    return inventory.history[:10000]
 
 @router.get("/api/inventory/{material}")
 def get_inventory(material: str):
@@ -38,13 +50,13 @@ def export_monthly_excel(year: Optional[int] = None, month: Optional[int] = None
         for mat, rows in sheets.items():
             df = pd.DataFrame(rows)
             if df.empty:
-                df.to_excel(writer, index=False, sheet_name=mat)
+                pd.DataFrame([["No data available for this period."]]).to_excel(writer, index=False, header=False, sheet_name=mat)
                 continue
             
             top_header, sub_header = [], []
             for c in df.columns:
-                if c == "Material Name":
-                    top_header.append("Material Details"); sub_header.append("Material Name")
+                if c == "Material Name" or c == "Item":
+                    top_header.append("Material Details"); sub_header.append(c)
                 elif c == "Total Bal":
                     top_header.append("Summary"); sub_header.append("Total Bal")
                 elif c.endswith("_IN"):
@@ -80,14 +92,17 @@ def api_get_monthly_report(year: int = None, month: int = None, start_date: str 
 
 @router.post("/api/verify-admin")
 def verify_admin(req: PasswordRequest):
-    if inventory.verify_password(req.password):
+    if inventory.verify_password(req.password, username="superadmin") or \
+       inventory.verify_password(req.password, username="admin") or \
+       inventory.verify_password(req.password):
         return {"success": True}
     return {"success": False}
 
 @router.post("/api/use/{material}")
 def consume_material(material: str, req: TransactionRequest):
     try:
-        res = inventory.use_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date, req.remark)
+        remark = getattr(req, 'remark', None)
+        res = inventory.use_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date, remark)
         if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
         return res
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
@@ -95,7 +110,8 @@ def consume_material(material: str, req: TransactionRequest):
 @router.post("/api/add/{material}")
 def add_material(material: str, req: TransactionRequest):
     try:
-        res = inventory.add_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date, None, req.document_no, "", None, "", False, req.remark)
+        remark = getattr(req, 'remark', None)
+        res = inventory.add_material(material, req.quantity, req.hardness, req.width, req.thickness, req.radius, req.action_date, None, req.document_no, "", None, "", False, remark)
         if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
         return res
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
@@ -111,8 +127,8 @@ async def upload_tally_sheet(file: UploadFile = File(...)):
 
 @router.post("/api/upload/master")
 async def upload_master_sheet(file: UploadFile = File(...), admin_password: Optional[str] = None):
-    if not inventory.verify_password(admin_password):
-        raise HTTPException(status_code=401, detail="Incorrect Admin Password.")
+    if not (inventory.verify_password(admin_password, username="superadmin") or inventory.verify_password(admin_password)):
+        raise HTTPException(status_code=401, detail="Access Denied: Only the Admin can perform a Master Reset.")
     try:
         contents = await file.read()
         result = inventory.process_master_sheet(contents)
@@ -126,16 +142,156 @@ def get_master_data(material: str):
 
 @router.post("/api/master/{material}/save")
 def save_master_row(material: str, req: MasterSaveReq):
-    if not inventory.verify_password(req.admin_password):
-        raise HTTPException(status_code=401, detail="Incorrect Admin Password.")
+    if not (inventory.verify_password(req.admin_password, username="admin") or inventory.verify_password(req.admin_password, username="superadmin") or inventory.verify_password(req.admin_password)):
+        raise HTTPException(status_code=401, detail="Incorrect Password.")
     res = inventory.save_master_row(material, req.row_id, req.data)
     if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
     return res
 
 @router.post("/api/master/{material}/delete")
 def delete_master_row(material: str, req: MasterDeleteReq):
-    if not inventory.verify_password(req.admin_password):
-        raise HTTPException(status_code=401, detail="Incorrect Admin Password.")
+    if not (inventory.verify_password(req.admin_password, username="admin") or inventory.verify_password(req.admin_password, username="superadmin") or inventory.verify_password(req.admin_password)):
+        raise HTTPException(status_code=401, detail="Incorrect Password.")
     res = inventory.delete_master_row(material, req.row_id)
     if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
     return res
+
+# ==========================================
+# RAW MATERIAL ROUTES
+# ==========================================
+
+@router.get("/api/raw/inventory")
+def get_raw_inventory():
+    return raw_inventory.get_inventory()
+
+@router.get("/api/raw/history")
+def get_raw_history():
+    return raw_inventory.get_history()
+
+@router.post("/api/raw/add")
+async def raw_add(req: Request):
+    data = await req.json()
+    res = raw_inventory.add_material(data['item'], data['quantity'], data['action_date'], data.get('document_no'))
+    if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+@router.post("/api/raw/use")
+async def raw_use(req: Request):
+    data = await req.json()
+    res = raw_inventory.use_material(data['item'], data['quantity'], data['action_date'])
+    if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+@router.post("/api/raw/upload/master")
+async def raw_upload_master(file: UploadFile = File(...), admin_password: Optional[str] = None):
+    if not (inventory.verify_password(admin_password) or inventory.verify_password(admin_password, username="superadmin")):
+        raise HTTPException(status_code=401, detail="Incorrect Password.")
+    contents = await file.read()
+    res = raw_inventory.process_master_sheet(contents)
+    if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+@router.post("/api/raw/upload/tally")
+async def raw_upload_tally(file: UploadFile = File(...)):
+    contents = await file.read()
+    res = raw_inventory.process_tally_sheet(contents)
+    if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+@router.post("/api/upload/unified_tally")
+async def upload_unified_tally_sheet(file: UploadFile = File(...)):
+    try:
+        contents = await file.read()
+        
+        # 1. Process Core Stock (Cu/Al/Brass)
+        core_result = inventory.process_tally_sheet(contents)
+        
+        # 2. Process Raw Materials
+        raw_result = raw_inventory.process_tally_sheet(contents)
+        
+        core_processed = core_result.get("processed", 0)
+        raw_processed = raw_result.get("processed", 0)
+        total_processed = core_processed + raw_processed
+        
+        all_errors = core_result.get("errors", []) + raw_result.get("errors", [])
+        msg = f"Unified Upload Complete: Processed {core_processed} Core items and {raw_processed} Raw Material items."
+        
+        return {
+            "success": True if total_processed > 0 else False, 
+            "processed": total_processed, 
+            "message": msg, 
+            "errors": all_errors
+        }
+    except Exception as e: 
+        raise HTTPException(status_code=500, detail=f"Unified Upload Failed: {str(e)}")
+
+@router.get("/api/raw/report/monthly")
+def get_raw_monthly_report(start_date: str = None, end_date: str = None):
+    return raw_inventory.get_monthly_report(start_date=start_date, end_date=end_date)
+
+@router.get("/api/raw/master")
+def get_raw_master():
+    return raw_inventory.get_master_data()
+
+@router.post("/api/raw/master/save")
+def save_raw_master_row(req: MasterSaveReq):
+    if not (inventory.verify_password(req.admin_password) or inventory.verify_password(req.admin_password, username="superadmin")):
+        raise HTTPException(status_code=401, detail="Incorrect Password.")
+    res = raw_inventory.save_master_row(req.row_id, req.data)
+    if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+@router.post("/api/raw/master/delete")
+def delete_raw_master_row(req: MasterDeleteReq):
+    if not (inventory.verify_password(req.admin_password) or inventory.verify_password(req.admin_password, username="superadmin")):
+        raise HTTPException(status_code=401, detail="Incorrect Password.")
+    res = raw_inventory.delete_raw_master_row(req.row_id) # Ensure this method matches your raw service if applicable
+    if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+@router.get("/api/history/daily-balances")
+def get_daily_balances(days: int = 30):
+    core_summary = inventory.get_summary()
+    try:
+        raw_master = raw_inventory.get_inventory()
+        raw_total = sum((float(r.get("balance", 0)) for r in raw_master))
+    except Exception:
+        raw_total = 0.0
+
+    running_bal = {
+        "CU": core_summary.get("CU", 0.0),
+        "Aluminium": core_summary.get("Aluminium", 0.0),
+        "Brass": core_summary.get("Brass", 0.0),
+        "Raw": raw_total
+    }
+
+    core_hist = inventory.history 
+    raw_hist = raw_inventory.get_history()
+
+    today = datetime.now().date()
+    daily_records = []
+
+    for i in range(days):
+        target_date = (today - timedelta(days=i)).strftime("%Y-%m-%d")
+        
+        daily_records.append({
+            "date": target_date,
+            "CU": max(0.0, round(running_bal["CU"], 3)),
+            "Aluminium": max(0.0, round(running_bal["Aluminium"], 3)),
+            "Brass": max(0.0, round(running_bal["Brass"], 3)),
+            "Raw": max(0.0, round(running_bal["Raw"], 3))
+        })
+
+        for h in [x for x in core_hist if x.get("date") == target_date]:
+            mat = h.get("material")
+            qty = float(h.get("qty", 0))
+            if mat in running_bal:
+                if h.get("type") == "IN": running_bal[mat] -= qty
+                elif h.get("type") == "OUT": running_bal[mat] += qty
+
+        for h in [x for x in raw_hist if x.get("date") == target_date]:
+            qty = float(h.get("qty", 0))
+            if h.get("type") == "IN": running_bal["Raw"] -= qty
+            elif h.get("type") == "OUT": running_bal["Raw"] += qty
+
+    return daily_records
