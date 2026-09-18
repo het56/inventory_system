@@ -171,14 +171,14 @@ def get_raw_history():
 @router.post("/api/raw/add")
 async def raw_add(req: Request):
     data = await req.json()
-    res = raw_inventory.add_material(data['item'], data['quantity'], data['action_date'], data.get('document_no'))
+    res = raw_inventory.add_material(data['item'], data['quantity'], data['action_date'], data.get('document_no'),data.get('remark'))
     if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
     return res
 
 @router.post("/api/raw/use")
 async def raw_use(req: Request):
     data = await req.json()
-    res = raw_inventory.use_material(data['item'], data['quantity'], data['action_date'])
+    res = raw_inventory.use_material(data['item'], data['quantity'], data['action_date'],data.get('remark'))
     if not res.get("success"): raise HTTPException(status_code=400, detail=res.get("message"))
     return res
 
