@@ -727,7 +727,11 @@ def _fmt_numeric(val):
     if v_str in ["NA", "N/A", "-", "NONE", "NULL"]: return 0.0
     match = re.search(r"[-+]?(?:\d*\.\d+|\d+)", v_str)
     if match:
-        try: return round(float(match.group()), 3)
+        try: 
+            num = round(float(match.group()), 3)
+            # FIX: Drop the .0 from whole numbers so 20.0 becomes 20 (fixes Monthly Sheet matching)
+            if num.is_integer(): return int(num)
+            return num
         except: pass
     return 0.0
 
@@ -865,6 +869,7 @@ class InventoryManager:
             first_day = today.replace(day=1)
             last_day = today
 
+        # Saftey limit: Cap at 31 days to prevent browser crashing if they select an entire year
         delta = (last_day - first_day).days
         if delta > 31: 
             last_day = first_day + timedelta(days=31)
@@ -898,8 +903,14 @@ class InventoryManager:
                 for d_str in date_strs:
                     ins, outs = 0.0, 0.0
                     if not hist_df.empty:
-                        desc = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
-                        day_hist = hist_df[(hist_df['date'] == d_str) & (hist_df['material'] == mat) & (hist_df['desc'] == desc)]
+                        # CREATE THE BASE TEXT
+                        desc_base = f"Hard:{h} | W:{w} T:{t} Rad:{r}"
+                        
+                        # THE FIX: Use .startswith() so any remarks attached to the end are ignored!
+                        day_hist = hist_df[(hist_df['date'] == d_str) & 
+                                           (hist_df['material'] == mat) & 
+                                           (hist_df['desc'].fillna('').str.startswith(desc_base))]
+                        
                         ins = round(float(day_hist[day_hist['type'] == 'IN']['qty'].sum()), 3)
                         outs = round(float(day_hist[day_hist['type'] == 'OUT']['qty'].sum()), 3)
 
